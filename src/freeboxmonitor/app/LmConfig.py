@@ -6,6 +6,7 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 from freeboxmonitor.app.LmTheme import LmTheme, STYLE_MODERN, SCHEME_SYSTEM
 from freeboxmonitor.app.LmIcons import LmIcon
+from freeboxmonitor.app import lang
 
 CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~/.config"), "FreeboxMonitor")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.txt")
@@ -36,6 +37,26 @@ class LmConf:
             json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed}, f)
 
 
+_qt_translator = None
+
+
+def translate_qt():
+    """Qt's own texts (Yes, No, Cancel...) are not in lang.py: load the French ones shipped with Qt."""
+    global _qt_translator
+    app = QtWidgets.QApplication.instance()
+    if _qt_translator:      # Called again with each new style: never stack them
+        app.removeTranslator(_qt_translator)
+        _qt_translator = None
+    if lang.language != "FR":
+        return None
+    translator = QtCore.QTranslator(app)
+    if not translator.load("qtbase_fr", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.TranslationsPath)):
+        return None
+    app.installTranslator(translator)
+    _qt_translator = translator
+    return translator
+
+
 def set_application_style():
     global LIST_HEADER_FONT, LIST_LINE_FONT
     LIST_HEADER_FONT = QtGui.QFont()
@@ -45,6 +66,7 @@ def set_application_style():
     LmTheme.apply(STYLE_MODERN, SCHEME_SYSTEM)
     LmIcon.load()
     LmIcon.AppIconPixmap = LmTheme.svg_pixmap("router", "accent", 64)
+    translate_qt()
 
 
 def header_height():
