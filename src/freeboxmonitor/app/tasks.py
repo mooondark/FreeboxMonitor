@@ -12,18 +12,27 @@ class Tasks(QtCore.QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._pool = ThreadPoolExecutor(max_workers=1)
+        self._reads = set()
         self._done.connect(lambda callback, value: callback(value))
 
-    def run(self, work, on_success, on_error):
+    def run(self, work, on_success, on_error, write=False):
+        """write: the user confirmed a change, closing the application must not drop it."""
         def job():
             try:
-                result = work()
+                callback, value = on_success, work()
             except Exception as e:      # Reported on the UI thread, the worker must survive
                 LmTools.error(e)
-                self._done.emit(on_error, e)
-            else:
-                self._done.emit(on_success, result)
-        self._pool.submit(job)
+                callback, value = on_error, e
+            try:
+                self._done.emit(callback, value)
+            except RuntimeError:
+                pass                    # The window is gone: nobody left to tell
+        future = self._pool.submit(job)
+        if not write:
+            self._reads.add(future)
+            future.add_done_callback(self._reads.discard)
 
     def stop(self):
-        self._pool.shutdown(wait=False, cancel_futures=True)
+        for future in list(self._reads):
+            future.cancel()
+        self._pool.shutdown(wait=False)     # Python waits for the remaining writes before exiting

@@ -8,6 +8,7 @@ from freeboxmonitor.app import LmQtTools, LmConfig
 from freeboxmonitor.app.LmConfig import LmConf
 from freeboxmonitor.app.lang import lx, mx
 from freeboxmonitor.app import LmTools
+from freeboxmonitor.api.sheet import guard
 
 
 # ################################ Export table dialog ################################
@@ -70,7 +71,7 @@ class ExportTableDialog(QtWidgets.QDialog):
 
         # Open file
         try:
-            export_file = open(file_name, "w", newline="")
+            export_file = open(file_name, "w", encoding="utf-8-sig", newline="")
         except Exception as e:
             LmTools.error(f"File creation error: {e}")
             self._app.display_error(mx("Cannot create the file.", "createFileErr"))
@@ -90,7 +91,7 @@ class ExportTableDialog(QtWidgets.QDialog):
 
         # Write each row
         for row in range(self._table_widget.rowCount()):
-            line = [self.do_export_item(row, col)
+            line = [guard(self.do_export_item(row, col))
                     for col in range(len(self._col_checkboxes))
                     if self._col_checkboxes[col].isChecked()]
             csv_writer.writerow(line)

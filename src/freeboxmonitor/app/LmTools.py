@@ -9,10 +9,6 @@ def error(*args):
     log.error(" ".join(map(str, args)))
 
 
-def log_debug(level, *args):
-    log.debug(" ".join(map(str, args)))
-
-
 def fmt_bytes(value, suffix=""):
     if value is None:
         return ""

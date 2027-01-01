@@ -4,6 +4,8 @@ import io
 import re
 from dataclasses import dataclass, field
 
+from freeboxmonitor.api.sheet import guard, unguard
+
 TYPES = ["fixed", "mobile", "work"]      # The other number types of a contact are left untouched
 CSV_COLUMNS = ["display_name", "first_name", "last_name", "company", *TYPES]
 NUMBER = re.compile(r"\+?[0-9 .\-()#*]{1,30}")
@@ -104,17 +106,12 @@ def delete_contact(session, contact_id):
     session.delete(f"contact/{contact_id}")
 
 
-def _guard(text):
-    """A leading apostrophe keeps a spreadsheet from reading the cell as a formula."""
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "'") else text
-
-
 def to_csv(entries):
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";", lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
     for c in entries:
-        texts = [_guard(v) for v in (c.name(), c.first, c.last, c.company)]
+        texts = [guard(v) for v in (c.name(), c.first, c.last, c.company)]
         # Always guarded: a spreadsheet would drop the leading 0 or + of a number
         writer.writerow(texts + ["'" + n if n else "" for n in (c.number(t) for t in TYPES)])
     return output.getvalue()
@@ -131,7 +128,7 @@ def from_csv(text):
             continue
         if len(row) != len(CSV_COLUMNS):
             raise ValueError(f"{line}: {len(CSV_COLUMNS)} columns expected")
-        row = [cell.removeprefix("'") for cell in row]
+        row = [unguard(cell) for cell in row]
         contact = Contact(None, *row[:4])
         numbers = dict(zip(TYPES, row[4:]))
         if error := validate(contact, numbers):

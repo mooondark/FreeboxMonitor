@@ -3,7 +3,6 @@ import hashlib
 import hmac
 import json
 import os
-import threading
 import time
 
 import requests
@@ -28,7 +27,6 @@ class FreeboxSession:
         self._token_file = token_file
         self._http = http or requests.Session()
         self._token = None
-        self._lock = threading.Lock()     # Shared by the refresh thread and the UI thread
         self.permissions = {}
 
     def has_token(self):
@@ -48,6 +46,7 @@ class FreeboxSession:
             time.sleep(1)
         with open(self._token_file, "w") as f:
             json.dump({"app_token": result["app_token"]}, f)
+        self._token = None       # Next call logs in with the new token
 
     def get(self, path):
         return self._authenticated("GET", path)
@@ -62,16 +61,15 @@ class FreeboxSession:
         return self._authenticated("DELETE", path)
 
     def _authenticated(self, method, path, body=None):
-        with self._lock:
-            if self._token is None:
-                self._login()
-            try:
-                return self._call(method, path, body, self._token)
-            except FreeboxError as e:
-                if e.code != "auth_required":
-                    raise
+        if self._token is None:
             self._login()
+        try:
             return self._call(method, path, body, self._token)
+        except FreeboxError as e:
+            if e.code != "auth_required":
+                raise
+        self._login()
+        return self._call(method, path, body, self._token)
 
     def _login(self):
         try:

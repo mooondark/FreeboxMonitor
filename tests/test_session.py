@@ -60,3 +60,15 @@ def test_unreachable_box_raises_freebox_error(token_file):
     with pytest.raises(FreeboxError) as error:
         FreeboxSession(token_file, Down()).get("system/")
     assert error.value.code == "unreachable"
+
+
+def test_new_authorization_forgets_the_old_session(token_file):
+    http = FakeHttp([{"success": True, "result": [1]},
+                     {"success": True, "result": {"app_token": "n", "track_id": 1}},
+                     {"success": True, "result": {"status": "granted"}},
+                     {"success": True, "result": [2]}])
+    session = FreeboxSession(token_file, http)
+    session.get("x/")
+    session.register()
+    session.get("x/")
+    assert http.logins == 2

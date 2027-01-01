@@ -4,6 +4,8 @@ import io
 import ipaddress
 from dataclasses import dataclass, replace  # noqa: F401 (replace is part of the module interface)
 
+from freeboxmonitor.api.sheet import guard, unguard
+
 CSV_COLUMNS = ["enabled", "proto", "wan_start", "wan_end", "lan_ip", "lan_port", "src_ip", "comment"]
 
 
@@ -71,7 +73,8 @@ def to_csv(rules):
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";", lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
-    writer.writerows([getattr(r, c) for c in CSV_COLUMNS] for r in rules)
+    # The comment is the only free text, the other columns are validated
+    writer.writerows([*(getattr(r, c) for c in CSV_COLUMNS[:-1]), guard(r.comment)] for r in rules)
     return output.getvalue()
 
 
@@ -89,7 +92,7 @@ def from_csv(text):
             if enabled not in ("True", "False"):
                 raise ValueError("enabled")
             rule = Redirection(None, enabled == "True", proto.lower(), int(start), int(end), lan_ip, int(port),
-                               src_ip, comment)
+                               src_ip, unguard(comment))
         except ValueError as e:
             raise ValueError(f"{number}: {e}") from e
         if error := validate(rule):

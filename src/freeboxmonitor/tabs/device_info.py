@@ -127,13 +127,13 @@ class DeviceInfoTab:
         for label, value in d.details:
             self.add_attribute(label, value)
 
-    def write(self, work, done=None, failed=None):
+    def write(self, work, done=None):
         """Send a change to the box, then read it back: the screen only shows what the box says."""
         def succeeded(_):
             if done:
                 done()
             self.refresh(then=self.show_device)
-        self.tasks.run(work, succeeded, failed or self.show_error)
+        self.tasks.run(work, succeeded, self.show_error, write=True)
 
     def assign_name_click(self):
         d = self.current_device()
@@ -155,12 +155,7 @@ class DeviceInfoTab:
         d = self.current_device()
         if not self.ask(mx("Forget device [{}]?").format(d.name or d.mac)):
             return
-
-        def refused(e):
-            if getattr(e, "code", "") != "unreachable":
-                self.device_buttons["forget"].hide()    # The box does not support it
-            self.show_error(e)
-        self.write(lambda: api.forget(self.session, d.id), failed=refused)
+        self.write(lambda: api.forget(self.session, d.id))
 
     def wake_click(self):
         d = self.current_device()
@@ -179,4 +174,4 @@ class DeviceInfoTab:
             if not block and api.is_blocked(self.session, d.mac):
                 return mx("Device [{}] is still blocked by its access schedule.").format(d.name or d.mac)
         self.tasks.run(work, lambda warning: (warning and self.show_status(warning), self.show_device()),
-                       self.show_error)
+                       self.show_error, write=True)

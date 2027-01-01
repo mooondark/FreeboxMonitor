@@ -44,6 +44,8 @@ Dans Freebox OS, accordez à l'application « FbxStat » les droits « Modificat
 
 Le jeton donne accès à la box : ne le partagez pas.
 
+En cas de problème, le journal est dans `%APPDATA%\FreeboxMonitor\log.txt`.
+
 ## Précautions
 
 - Les modifications passent par une confirmation ou un formulaire validé.

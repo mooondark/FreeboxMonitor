@@ -266,6 +266,9 @@ FR = {
         "{} a été créé sans tous ses numéros, vérifiez-le ({}/{} faits) : {}",
     "Ring the phone...": "Faire sonner le téléphone...", "Make the home phone ring?": "Faire sonner le téléphone fixe ?",
     "Stop the phone ringing?": "Arrêter la sonnerie du téléphone ?",
+    "Unexpected error": "Erreur inattendue",
+    "The Freebox no longer accepts this application. Ask for a new authorization?":
+        "La Freebox n'accepte plus cette application. Demander une nouvelle autorisation ?",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 

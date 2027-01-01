@@ -306,43 +306,24 @@ class LmPageHeader(QtWidgets.QWidget):
     def __init__(self, tab_widget, parent=None):
         super().__init__(parent, objectName="pageHeader")
         self._tab_widget = tab_widget
-        self._subtitles = {}    # Subtitles by tab
-        self._actions = {}      # Action widgets by tab, displayed on the right
 
         self._title = QtWidgets.QLabel(objectName="pageTitle")
         font = self._title.font()
         font.setPointSizeF(font.pointSizeF() * 1.4)
         font.setWeight(QtGui.QFont.Weight.DemiBold)
         self._title.setFont(font)
-        self._subtitle = QtWidgets.QLabel(objectName="pageSubtitle")
 
         hbox = QtWidgets.QHBoxLayout(self)
         hbox.setContentsMargins(12, 5, 12, 0)
         hbox.setSpacing(16)
         hbox.addWidget(self._title, 0, QtCore.Qt.AlignmentFlag.AlignBottom)
-        hbox.addWidget(self._subtitle, 1, QtCore.Qt.AlignmentFlag.AlignBottom)
+        hbox.addStretch(1)
 
         tab_widget.tabs_changed.connect(self.refresh)
         tab_widget.currentChanged.connect(self.refresh)
         self.refresh()
 
 
-    ### Set the subtitle of a tab
-    def set_subtitle(self, tab, text):
-        self._subtitles[tab] = text
-        self.refresh()
-
-
-    ### Set the action widget of a tab
-    def set_action(self, tab, widget):
-        self._actions[tab] = widget
-        self.layout().addWidget(widget, 0, QtCore.Qt.AlignmentFlag.AlignBottom)
-        self.refresh()
-
-
     ### Refresh from current tab
     def refresh(self):
         self._title.setText(self._tab_widget.tabText(self._tab_widget.currentIndex()))
-        self._subtitle.setText(self._subtitles.get(self._tab_widget.currentWidget(), ""))
-        for tab, widget in self._actions.items():
-            widget.setVisible(tab is self._tab_widget.currentWidget())

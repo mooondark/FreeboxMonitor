@@ -72,4 +72,4 @@ class SettingsTab(QtWidgets.QWidget):
         def failed(error):
             self.load()
             self.window_.show_error(error)
-        self.window_.tasks.run(work, lambda _: self.load(), failed)
+        self.window_.tasks.run(work, lambda _: self.load(), failed, write=True)

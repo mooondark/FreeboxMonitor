@@ -139,10 +139,12 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
 
         def done(devices):
             self._refreshing = False
-            self.show_devices(devices)
-            for callback in waiting:
-                callback()
-            self._next_refresh()
+            try:
+                self.show_devices(devices)
+                for callback in waiting:
+                    callback()
+            finally:
+                self._next_refresh()     # A display error must not stop the refresh
         self.tasks.run(lambda: api.list_devices(self.session), done, self.refresh_failed)
 
     def _next_refresh(self):
@@ -154,8 +156,18 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
     def refresh_failed(self, error):
         self._refreshing = False
         self.show_status(str(error))
-        if self._auto_refresh:
+        if getattr(error, "code", "") == "invalid_token":
+            self.offer_registration()
+        elif self._auto_refresh:
             self._timer.start()
+
+    def offer_registration(self):
+        """The token was revoked. Without a yes, nothing more happens until the next Refresh."""
+        self._refreshing = True      # No second question while this one is open
+        accepted = self.ask(mx("The Freebox no longer accepts this application. Ask for a new authorization?"))
+        self._refreshing = False
+        if accepted:
+            self.register()
 
     def show_devices(self, devices):
         self.devices = devices

@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 
 from freeboxmonitor.api.session import FreeboxError
+from freeboxmonitor.app import LmTools
 
 BANDS = {"2d4g": "2.4G", "5g": "5G", "6g": "6G", "60g": "60G"}
 HOST_TYPES = ["workstation", "laptop", "smartphone", "tablet", "printer", "vg_console", "television", "nas",
@@ -84,12 +85,21 @@ def parse_host(h, reserved_macs=(), repeaters=None):
     return d
 
 
+def _optional(session, path):
+    """A read which only completes the list: its failure must not freeze it."""
+    try:
+        return session.get(path)
+    except FreeboxError as e:
+        LmTools.error(path, e)
+        return None
+
+
 def list_devices(session):
     hosts = session.get("lan/browser/pub/") or []
-    reserved = {lease.get("mac", "").upper() for lease in session.get("dhcp/static_lease/") or []}
+    reserved = {lease.get("mac", "").upper() for lease in _optional(session, "dhcp/static_lease/") or []}
     repeaters = {}
     if any((h.get("access_point") or {}).get("type") not in (None, "gateway") for h in hosts):
-        repeaters = {r.get("main_mac", "").upper(): r.get("name", "Repeater") for r in session.get("repeater/") or []}
+        repeaters = {r.get("main_mac", "").upper(): r.get("name", "Repeater") for r in _optional(session, "repeater/") or []}
     devices = [parse_host(h, reserved, repeaters) for h in hosts]
     _add_switch_ports(session, devices)
     return devices
@@ -98,11 +108,11 @@ def list_devices(session):
 def _add_switch_ports(session, devices):
     """Wired devices: port number, and the port counters when the device is alone on it."""
     wired = {d.mac: d for d in devices if d.active and not d.wifi and d.link == "Box"}
-    for port in session.get("switch/status/") or []:
+    for port in _optional(session, "switch/status/") or []:
         macs = [m["mac"].upper() for m in port.get("mac_list", [])]
         if port.get("link") != "up" or not any(m in wired for m in macs):
             continue
-        stats = session.get(f"switch/port/{port['id']}/stats/") if len(macs) == 1 else None
+        stats = _optional(session, f"switch/port/{port['id']}/stats/") if len(macs) == 1 else None
         for mac in macs:
             d = wired.get(mac)
             if d is None:

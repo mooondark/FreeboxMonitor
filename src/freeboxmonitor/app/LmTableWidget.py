@@ -282,30 +282,3 @@ class CenteredIconsDelegate(LmItemDelegate):
                     icon.paint(painter, option.rect)
                 return
         super().paint(painter, option, index)
-
-
-### Drawing centered icons in QHeaderView
-class CenteredIconHeaderView(QtWidgets.QHeaderView):
-    def __init__(self, parent, column_list):
-        super().__init__(QtCore.Qt.Orientation.Horizontal, parent)
-        self._column_list = column_list
-
-    def paintSection(self, painter, rect, index):
-        if index in self._column_list:
-            # If icon, first draw the column's normally - ensure title is an empty string during drawing
-            model = self.model()
-            title = model.headerData(index, QtCore.Qt.Orientation.Horizontal, QtCore.Qt.ItemDataRole.DisplayRole)
-            model.setHeaderData(index, QtCore.Qt.Orientation.Horizontal, "", QtCore.Qt.ItemDataRole.DisplayRole)
-            painter.save()
-            super().paintSection(painter, rect, index)
-            painter.restore()
-            model.setHeaderData(index, QtCore.Qt.Orientation.Horizontal, title, QtCore.Qt.ItemDataRole.DisplayRole)
-
-            # Then draw the icon stored in DisplayRole on top
-            icon = self.model().headerData(index, QtCore.Qt.Orientation.Horizontal, LmQtTools.ItemDataRole.IconRole)
-            if icon is not None:
-                if LmTheme.Modern:
-                    rect = rect.adjusted(0, 4, 0, -4)
-                icon.paint(painter, rect)
-        else:
-            super().paintSection(painter, rect, index)

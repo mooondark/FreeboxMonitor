@@ -50,7 +50,8 @@ class ActionsTab(SettingsTab):
 
     def send(self, work):
         self.window_.tasks.run(lambda: work(self.window_.session),
-                               lambda _: self.window_.show_status(mx("Done.")), self.window_.show_error)
+                               lambda _: self.window_.show_status(mx("Done.")), self.window_.show_error,
+                               write=True)
 
     def confirm(self, question, *args, risky=False):
         text = mx(question).format(*args)

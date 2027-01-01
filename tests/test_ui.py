@@ -77,7 +77,7 @@ def test_device_info_shows_the_selected_device(window):
 
 class Inline:
     """Runs the box calls immediately, so tests see their outcome."""
-    def run(self, work, on_success, on_error):
+    def run(self, work, on_success, on_error, write=False):
         try:
             result = work()
         except Exception as e:

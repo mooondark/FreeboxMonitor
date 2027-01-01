@@ -458,12 +458,6 @@ class LmTheme:
         return QtGui.QColor(LmTheme.Colors[name])
 
 
-    ### Get a style sheet to set the text color of a widget
-    @staticmethod
-    def text_style(name):
-        return f"color: {LmTheme.Colors[name]};"
-
-
     ### Create modern style palette
     @staticmethod
     def create_palette():
@@ -548,17 +542,6 @@ class LmTheme:
         pixmap.setDevicePixelRatio(ratio)
         LmTheme.PixmapCache[key] = pixmap
         return pixmap
-
-
-    ### Create a copy of a single color pixmap with another color, color is a theme color name
-    @staticmethod
-    def tinted_pixmap(pixmap, color):
-        tinted = QtGui.QPixmap(pixmap)
-        painter = QtGui.QPainter(tinted)
-        painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceIn)
-        painter.fillRect(tinted.rect(), LmTheme.color(color))
-        painter.end()
-        return tinted
 
 
     ### Create a pixmap from a SVG icon with margins around, useful to have a consistent size in tables
