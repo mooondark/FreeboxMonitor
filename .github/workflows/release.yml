@@ -8,7 +8,8 @@ jobs:
   exe:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      # Not actions/checkout: it cannot fetch a repository using SHA-256 object ids
+      - run: git clone --depth 1 --branch "$env:GITHUB_REF_NAME" "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY" .
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
