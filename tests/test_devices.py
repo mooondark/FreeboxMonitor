@@ -111,3 +111,9 @@ def test_rename_type_wake_forget_requests():
         ("POST", "lan/wol/pub/", {"mac": PC, "password": ""}),
         ("DELETE", "lan/browser/pub/ether-x/", None),
     ]
+
+
+def test_port_9999_is_named_sfp():
+    session = listing([{"mac": PC}])
+    session.replies["switch/status/"] = [{"id": 9999, "link": "up", "mac_list": [{"mac": PC}, {"mac": PHONE}]}]
+    assert devices.list_devices(session)[0].link == "Box · port SFP+"

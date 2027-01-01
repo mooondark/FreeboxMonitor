@@ -1,4 +1,4 @@
-"""Local device names (MAC -> name), same file format as LiveboxMonitor."""
+"""Local device names (MAC -> name), same file format as freeboxmonitor."""
 import json
 import os
 

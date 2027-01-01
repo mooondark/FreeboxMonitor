@@ -102,7 +102,7 @@ def _add_switch_ports(session, devices):
             d = wired.get(mac)
             if d is None:
                 continue
-            d.link = f"Box · port {port['id']}"
+            d.link = f"Box · port {'SFP+' if port['id'] == 9999 else port['id']}"
             if stats:
                 d.rx, d.tx = stats.get("tx_bytes"), stats.get("rx_good_bytes")
                 d.rx_rate, d.tx_rate = stats.get("tx_bytes_rate"), stats.get("rx_bytes_rate")
