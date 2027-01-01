@@ -29,13 +29,14 @@ class Col(IntEnum):
     Name = 2
     MAC = 3
     IP = 4
-    Link = 5
-    Active = 6
-    Wifi = 7
-    Rx = 8
-    Tx = 9
-    RxRate = 10
-    TxRate = 11
+    IPv6 = 5
+    Link = 6
+    Active = 7
+    Wifi = 8
+    Rx = 9
+    Tx = 10
+    RxRate = 11
+    TxRate = 12
 
 
 def wifi_level(signal):
@@ -55,12 +56,13 @@ class DeviceListTab:
         tab = QtWidgets.QWidget(objectName=TAB_NAME)
         table = self.device_list = LmTableWidget(objectName="deviceList")
         table.set_columns({Col.Key: ["Key", 0, None], Col.Type: [lx("T"), 48, None],
-                           Col.Name: [lx("Name"), 400, None],
-                           Col.MAC: [lx("MAC"), 140, None], Col.IP: [lx("IP"), 125, None],
-                           Col.Link: [lx("Link"), 160, None], Col.Active: [lx("A"), 34, None],
-                           Col.Wifi: [lx("Wifi"), 70, None], Col.Rx: [lx("Rx"), 80, None], Col.Tx: [lx("Tx"), 80, None],
-                           Col.RxRate: [lx("RxRate"), 90, None], Col.TxRate: [lx("TxRate"), 90, None]})
-        table.set_header_resize([Col.Name, Col.Link])
+                           Col.Name: [lx("Name"), 200, None],
+                           Col.MAC: [lx("MAC"), 130, None], Col.IP: [lx("IP"), 115, None], Col.IPv6: [lx("Local IPv6"), 195, None],
+                           Col.Link: [lx("Link"), 140, None], Col.Active: [lx("A"), 34, None],
+                           Col.Wifi: [lx("Wifi"), 55, None], Col.Rx: [lx("Rx"), 70, None], Col.Tx: [lx("Tx"), 70, None],
+                           Col.RxRate: [lx("RxRate"), 75, None], Col.TxRate: [lx("TxRate"), 75, None]})
+        table.set_header_resize([])    # Every column can be resized by hand
+        self._name_fit = None
         table.set_standard_setup(self)
         table.setItemDelegate(CenteredIconsDelegate(self, [Col.Type, Col.Active, Col.Wifi], Col.Active))
         table.sortItems(Col.Active, QtCore.Qt.SortOrder.DescendingOrder)
@@ -87,6 +89,7 @@ class DeviceListTab:
             Col.Type: icon_item(LmTheme.device_pixmap(type_key), d.type, lx(d.type)),
             Col.Name: item(d.name),
             Col.MAC: item(d.mac),
+            Col.IPv6: item(d.ipv6_local),
             Col.Link: item(d.link),
             Col.Active: icon_item(LmIcon.ActivePixmap if d.active else LmIcon.InactivePixmap, int(d.active), d.active),
         }
@@ -110,3 +113,8 @@ class DeviceListTab:
 
     def update_device_list(self):
         sync_rows(self.device_list, self.devices, self.fill_device_row)
+        # Only when the names change, so that a width chosen by hand survives the automatic refresh
+        longest = max((d.name for d in self.devices), key=len, default="")
+        if longest != self._name_fit:
+            self._name_fit = longest
+            self.device_list.resizeColumnToContents(Col.Name)

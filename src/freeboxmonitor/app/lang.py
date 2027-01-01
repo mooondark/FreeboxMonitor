@@ -4,7 +4,7 @@ language = "FR"
 FR = {
     "Monitoring": "Surveillance", "Device List": "Liste des appareils", "Device Infos": "Infos appareil",
     "Expand": "Déplier", "Collapse": "Replier",
-    "Key": "Clé", "T": "T", "Name": "Nom", "MAC": "MAC", "IP": "IP",
+    "Key": "Clé", "T": "T", "Name": "Nom", "Local IPv6": "IPv6 locale", "MAC": "MAC", "IP": "IP",
     "Link": "Lien", "A": "A", "Wifi": "Wifi", "Rx": "Rx", "Tx": "Tx", "RxRate": "Débit Rx", "TxRate": "Débit Tx",
     "Unreachable": "Injoignable", "Repeater": "Répéteur",
     "Refresh": "Rafraîchir", "IPv6...": "IPv6...", "DNS...": "DNS...",

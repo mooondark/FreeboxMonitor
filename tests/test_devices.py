@@ -117,3 +117,11 @@ def test_port_9999_is_named_sfp():
     session = listing([{"mac": PC}])
     session.replies["switch/status/"] = [{"id": 9999, "link": "up", "mac_list": [{"mac": PC}, {"mac": PHONE}]}]
     assert devices.list_devices(session)[0].link == "Box · port SFP+"
+
+
+def test_ipv6_local_is_the_last_used_link_local_address():
+    d = devices.parse_host(host(PC, l3connectivities=[
+        {"af": "ipv6", "addr": "fe80::1", "last_activity": 10},
+        {"af": "ipv6", "addr": "fe80::2", "last_activity": 30},
+        {"af": "ipv6", "addr": "2a01:e0a::5", "last_activity": 50}]))
+    assert d.ipv6_local == "fe80::2"

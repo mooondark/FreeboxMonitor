@@ -141,3 +141,21 @@ def test_device_info_refresh_reads_the_box_again(window, monkeypatch):
     window.device_buttons["refresh"].click()
     values = [window.info_attributes.item(r, 1).text() for r in range(window.info_attributes.rowCount())]
     assert "nas-renamed" in values
+
+
+def test_columns_are_resizable_and_name_fits_the_longest(window):
+    header = window.device_list.horizontalHeader()
+    assert all(header.sectionResizeMode(c) == QtWidgets.QHeaderView.ResizeMode.Interactive for c in Col if c)
+    window.show_devices([NAS])
+    short = window.device_list.columnWidth(Col.Name)
+    long = Device(id="ether-9", name="a very long device name " * 4, ipv6_local="fe80::9")
+    window.show_devices([NAS, long])
+    assert window.device_list.columnWidth(Col.Name) > short
+    assert text(window, row_of(window, long), Col.IPv6) == "fe80::9"
+
+
+def test_refresh_keeps_a_width_chosen_by_hand(window):
+    window.show_devices([NAS])
+    window.device_list.setColumnWidth(Col.Name, 333)
+    window.show_devices([NAS, TV])
+    assert window.device_list.columnWidth(Col.Name) == 333

@@ -24,6 +24,7 @@ class Device:
     reserved: bool = False
     ipv4_list: list = field(default_factory=list)   # (address, active, reachable)
     ipv6_list: list = field(default_factory=list)   # (address, active, reachable)
+    ipv6_local: str = ""    # Last used link-local address
     link: str = ""
     wifi: bool = False
     signal: int = None
@@ -53,6 +54,10 @@ def parse_host(h, reserved_macs=(), repeaters=None):
     if ipv4:
         best = max(ipv4, key=lambda c: (c.get("active", False), c.get("last_activity", 0)))
         d.ipv4, d.ipv4_reachable = best["addr"], best.get("reachable", False)
+
+    local = [c for c in conns if c.get("af") == "ipv6" and c["addr"].lower().startswith("fe80")]
+    if local:
+        d.ipv6_local = max(local, key=lambda c: c.get("last_activity", 0))["addr"]
 
     for source, values in h.get("info", {}).items():
         d.details += [(f"{source.upper()} {k}", str(v)) for k, v in values.items()]
