@@ -10,6 +10,8 @@ from freeboxmonitor.app.tasks import Tasks
 from freeboxmonitor.dlg.network import TableDialog
 from freeboxmonitor.tabs import device_info, device_list
 from freeboxmonitor.tabs.common import find_row, selected_id
+from freeboxmonitor.tabs.dhcp import DhcpTab
+from freeboxmonitor.tabs.nat import NatTab
 
 REFRESH_MS = 3000
 
@@ -40,7 +42,12 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self.tabs = LmTabWidget(self, objectName="tabWidget")
         self.create_device_list_tab()
         self.create_device_info_tab()
-        groups = [(lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info"}), ("", {})]
+        self.dhcp_tab, self.nat_tab = DhcpTab(self), NatTab(self)
+        self.tabs.addTab(self.dhcp_tab, lx("DHCP"))
+        self.tabs.addTab(self.nat_tab, lx("NAT/PAT"))
+        self.tabs.currentChanged.connect(self.load_tab)
+        groups = [(lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info"}),
+                  (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route"}), ("", {})]
         sidebar = LmSidebar(self.tabs, groups)
         central = QtWidgets.QWidget(self, objectName="centralWidget")
         hbox = QtWidgets.QHBoxLayout(central)
@@ -58,6 +65,11 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self._auto_refresh = start
         if start:
             QtCore.QTimer.singleShot(0, self.connect_box)
+
+    def load_tab(self, _):
+        load = getattr(self.tabs.currentWidget(), "load", None)
+        if load:
+            load()
 
     # Connection & refresh
     def connect_box(self):
