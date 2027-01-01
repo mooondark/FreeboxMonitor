@@ -259,6 +259,11 @@ FR = {
     'Connected devices': 'Appareils connectés',
     'connected': 'Connecté',
     'disconnected': 'Déconnecté',
+    "The export keeps only names, company and one landline, mobile and work number.":
+        "Le fichier exporté ne garde que les noms, la société et un numéro fixe, mobile et travail.",
+    "{} already present (same name), not imported.": "{} déjà présents (même nom), non importés.",
+    "{} was created without all its numbers, check it ({}/{} done): {}":
+        "{} a été créé sans tous ses numéros, vérifiez-le ({}/{} faits) : {}",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 

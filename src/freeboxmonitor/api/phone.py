@@ -9,6 +9,10 @@ CSV_COLUMNS = ["display_name", "first_name", "last_name", "company", *TYPES]
 NUMBER = re.compile(r"\+?[0-9 .\-()#*]{1,30}")
 
 
+class PartialContact(Exception):
+    """The contact was created, but not all its numbers."""
+
+
 @dataclass
 class Contact:
     id: int
@@ -19,7 +23,7 @@ class Contact:
     numbers: list = field(default_factory=list)      # [{id, type, number}]
 
     def number(self, type_):
-        return next((n.get("number", "") for n in self.numbers if n.get("type") == type_), "")
+        return next((n.get("number") or "" for n in self.numbers if n.get("type") == type_), "")
 
     def name(self):
         return self.display or f"{self.first} {self.last}".strip() or self.company
@@ -45,15 +49,15 @@ def contacts(session):
     result = []
     for c in session.get("contact/?limit=-1") or []:
         numbers = c["numbers"] if "numbers" in c else session.get(f"contact/{c['id']}/numbers/")
-        result.append(Contact(c["id"], c.get("display_name", ""), c.get("first_name", ""), c.get("last_name", ""),
-                              c.get("company", ""), numbers or []))
+        texts = (c.get(k) or "" for k in ("display_name", "first_name", "last_name", "company"))
+        result.append(Contact(c["id"], *texts, numbers or []))
     return result
 
 
 def validate(contact, numbers):
     if not contact.name():
         return "Enter a name or a company."
-    if any(n and not NUMBER.fullmatch(n) for n in numbers.values()):
+    if any(n and n != contact.number(t) and not NUMBER.fullmatch(n) for t, n in numbers.items()):
         return "Invalid phone number."
     return ""
 
@@ -67,6 +71,15 @@ def save_contact(session, contact, numbers):
     else:
         contact_id = contact.id
         session.put(f"contact/{contact_id}", body)
+    try:
+        _save_numbers(session, contact, contact_id, numbers)
+    except Exception as e:
+        if contact.id is None:
+            raise PartialContact(str(e)) from e
+        raise
+
+
+def _save_numbers(session, contact, contact_id, numbers):
     for type_ in TYPES:
         old = next((n for n in contact.numbers if n.get("type") == type_), None)
         new = numbers.get(type_, "")
@@ -82,11 +95,19 @@ def delete_contact(session, contact_id):
     session.delete(f"contact/{contact_id}")
 
 
+def _guard(text):
+    """A leading apostrophe keeps a spreadsheet from reading the cell as a formula."""
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "'") else text
+
+
 def to_csv(entries):
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";", lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
-    writer.writerows([c.name(), c.first, c.last, c.company, *(c.number(t) for t in TYPES)] for c in entries)
+    for c in entries:
+        texts = [_guard(v) for v in (c.name(), c.first, c.last, c.company)]
+        # Always guarded: a spreadsheet would drop the leading 0 or + of a number
+        writer.writerow(texts + ["'" + n if n else "" for n in (c.number(t) for t in TYPES)])
     return output.getvalue()
 
 
@@ -101,6 +122,7 @@ def from_csv(text):
             continue
         if len(row) != len(CSV_COLUMNS):
             raise ValueError(f"{line}: {len(CSV_COLUMNS)} columns expected")
+        row = [cell.removeprefix("'") for cell in row]
         contact = Contact(None, *row[:4])
         numbers = dict(zip(TYPES, row[4:]))
         if error := validate(contact, numbers):

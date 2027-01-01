@@ -45,11 +45,11 @@ class PhoneTab(SettingsTab):
 
     def show_data(self, data):
         calls, self.entries = data
-        self.fill(self.calls, [[c["id"], item(time.strftime("%d/%m/%Y %H:%M", time.localtime(c.get("datetime", 0))),
-                                              c.get("datetime", 0)),
-                                lx(CALL_TYPES.get(c.get("type"), c.get("type", ""))), c.get("name", ""),
-                                c.get("number", ""), item("{}:{:02d}".format(*divmod(c.get("duration", 0), 60))
-                                                     if c.get("duration") else "", c.get("duration", 0)),
+        self.fill(self.calls, [[c["id"], item(time.strftime("%d/%m/%Y %H:%M", time.localtime(c.get("datetime") or 0)),
+                                              c.get("datetime") or 0),
+                                lx(CALL_TYPES.get(c.get("type"), c.get("type") or "")), c.get("name") or "",
+                                c.get("number") or "", item("{}:{:02d}".format(*divmod(c.get("duration") or 0, 60))
+                                                     if c.get("duration") else "", c.get("duration") or 0),
                                 lx("Yes") if c.get("new") else ""] for c in calls])
         self.fill(self.contacts, [[c.id, c.name(), c.company, *(c.number(t) for t in api.TYPES)]
                                   for c in self.entries])
@@ -83,7 +83,13 @@ class PhoneTab(SettingsTab):
             ("Mobile", contact.number("mobile")), ("Work", contact.number("work"))],
             lambda v: api.validate(*build(v)))
         if values:
-            self.write(lambda: api.save_contact(self.window_.session, *build(values)))
+            def work():
+                try:
+                    api.save_contact(self.window_.session, *build(values))
+                except api.PartialContact as e:
+                    raise RuntimeError(mx("{} was created without all its numbers, check it ({}/{} done): {}")
+                                       .format(build(values)[0].name(), 0, 1, e)) from e
+            self.write(work)
 
     def add_contact_click(self):
         self.edit_contact("Add a contact", api.Contact(None))
@@ -101,7 +107,8 @@ class PhoneTab(SettingsTab):
     def delete_all_contacts_click(self):
         entries = list(self.entries)
         if not entries or not self.window_.ask(
-                mx("Delete all {} contacts? This cannot be undone.").format(len(entries))):
+                mx("Delete all {} contacts? This cannot be undone.").format(len(entries)) + "\n"
+                + mx("The export keeps only names, company and one landline, mobile and work number.")):
             return
 
         def work():
@@ -113,6 +120,8 @@ class PhoneTab(SettingsTab):
         self.write(work)
 
     def export_click(self):
+        if not self.entries:
+            return      # An empty file could replace a good backup
         path = QtWidgets.QFileDialog.getSaveFileName(self, lx("Save File"), "contacts.csv", "*.csv")[0]
         if not path:
             return
@@ -132,11 +141,22 @@ class PhoneTab(SettingsTab):
         except (OSError, ValueError) as e:
             self.window_.show_error(e)
             return
-        if entries and self.window_.ask(mx("Add {} contacts?").format(len(entries))):
+        known = {c.name().casefold() for c in self.entries}
+        new = [(c, n) for c, n in entries if c.name().casefold() not in known]
+        skipped, entries = len(entries) - len(new), new
+        question = mx("Add {} contacts?").format(len(entries))
+        if skipped:
+            question += "\n" + mx("{} already present (same name), not imported.").format(skipped)
+        if not entries:
+            self.window_.show_status(mx("{} already present (same name), not imported.").format(skipped))
+        elif self.window_.ask(question):
             def work():
                 for done, (contact, numbers) in enumerate(entries):
                     try:
                         api.save_contact(self.window_.session, contact, numbers)
+                    except api.PartialContact as e:
+                        raise RuntimeError(mx("{} was created without all its numbers, check it ({}/{} done): {}")
+                                           .format(contact.name(), done, len(entries), e)) from e
                     except Exception as e:
                         raise RuntimeError(mx("{}/{} contacts added, stopped at {}: {}").format(
                             done, len(entries), contact.name(), e)) from e

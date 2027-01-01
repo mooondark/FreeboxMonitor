@@ -13,7 +13,7 @@ class MapTab(QtWidgets.QWidget):
         self.window_ = window
         self._shown = None
         self.tree = QtWidgets.QTreeWidget()
-        self.tree.setHeaderLabels([lx("Name"), lx("IP Address"), lx("MAC")])
+        self.tree.setHeaderLabels([lx("Name"), lx("IPv4 Address"), lx("MAC")])
         self.tree.setColumnWidth(0, 420)
         self.tree.setColumnWidth(1, 160)
         self.tree.itemDoubleClicked.connect(lambda node, _: self.open_item(node))
@@ -29,6 +29,8 @@ class MapTab(QtWidgets.QWidget):
         self._shown = shown
         collapsed = {node.data(0, QtCore.Qt.ItemDataRole.UserRole) for node in self._branches() if not node.isExpanded()}
         scroll = self.tree.verticalScrollBar().value()
+        current = self.tree.currentItem()
+        selected = current.data(0, QtCore.Qt.ItemDataRole.UserRole + 1) if current else None
         self.tree.clear()
         access_points = {}
         for ap, link, members in shown:
@@ -38,6 +40,8 @@ class MapTab(QtWidgets.QWidget):
             for device_id, name, ip, mac in members:
                 leaf = QtWidgets.QTreeWidgetItem(branch, [name, ip, mac])
                 leaf.setData(0, QtCore.Qt.ItemDataRole.UserRole + 1, device_id)
+                if device_id == selected:
+                    self.tree.setCurrentItem(leaf)
         for node in self._branches():
             node.setExpanded(node.data(0, QtCore.Qt.ItemDataRole.UserRole) not in collapsed)
         self.tree.verticalScrollBar().setValue(scroll)

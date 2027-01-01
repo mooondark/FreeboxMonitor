@@ -20,8 +20,8 @@ class RepeaterTab(SettingsTab):
         super().__init__(window, TAB_NAME)
         self.repeaters = []
         self.table = self.make_table([("Name", 200), ("Connection", 130), ("Model", 130), ("Firmware", 100),
-                                      ("IP Address", 150), ("Serial number", 200)])
-        self.devices = self.make_table([("Name", 260), ("Link", 200), ("IP Address", 150), ("MAC", 160)])
+                                      ("IPv4 Address", 150), ("Serial number", 200)])
+        self.devices = self.make_table([("Name", 260), ("Link", 200), ("IPv4 Address", 150), ("MAC", 160)])
         self.table.itemSelectionChanged.connect(self.update_devices)
         self.devices.doubleClicked.connect(lambda _: window.show_device_info(selected_id(self.devices)))
         box = QtWidgets.QVBoxLayout(self)
@@ -36,8 +36,8 @@ class RepeaterTab(SettingsTab):
 
     def show_data(self, repeaters):
         self.repeaters = repeaters
-        self.fill(self.table, [[str(r.get("id", "")), r.get("name", ""), lx(r.get("connection", "")),
-                                r.get("model", ""), r.get("firmware_version", ""), address(r.get("ip")), r.get("sn", "")]
+        self.fill(self.table, [[str(r.get("id", "")), r.get("name") or "", lx(r.get("connection") or ""),
+                                r.get("model") or "", r.get("firmware_version") or "", address(r.get("ip")), r.get("sn") or ""]
                                for r in repeaters])
         if repeaters and not selected_id(self.table):
             self.table.selectRow(0)

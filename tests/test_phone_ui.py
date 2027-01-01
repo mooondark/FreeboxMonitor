@@ -1,6 +1,7 @@
 import pytest
 from PyQt6 import QtWidgets
 
+from freeboxmonitor.api import phone
 from freeboxmonitor.api.devices import Device
 from freeboxmonitor.main_window import MainWindow
 from test_settings_ui import fill_form
@@ -126,3 +127,43 @@ def test_map_and_repeater_follow_the_devices(window):
 def test_repeater_address_in_any_shape(window, ip, shown):
     window.repeater_tab.show_data([{"id": 1, "name": "Salon", "ip": ip}])
     assert window.repeater_tab.table.item(0, 5).text() == shown
+
+
+def import_file(window, tmp_path, monkeypatch, *names):
+    tab = open_phone(window)
+    path = tmp_path / "c.csv"
+    path.write_text(phone.to_csv([phone.Contact(None, n) for n in names]), encoding="utf-8")
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+    tab.import_click()
+
+
+def test_import_skips_the_contacts_already_there(window, tmp_path, monkeypatch):
+    import_file(window, tmp_path, monkeypatch, "Ana", "Bo")
+    assert [w[2]["display_name"] for w in window.session.writes] == ["Bo"] and "1" in window.questions[0]
+
+
+def test_delete_all_says_what_the_export_does_not_keep(window):
+    window.answer = False
+    open_phone(window).delete_all_contacts_click()
+    assert "exporté" in window.questions[0]
+
+
+def test_export_without_contacts_does_not_overwrite_a_file(window, monkeypatch):
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *a: pytest.fail("asked for a file"))
+    open_phone(window).entries = []
+    window.phone_tab.export_click()
+
+
+def test_null_in_a_call_does_not_crash(window):
+    window.phone_tab.show_data(([{"id": 1, "type": None, "datetime": None, "name": None, "number": None,
+                                  "duration": None}], []))
+    assert window.phone_tab.calls.rowCount() == 1
+
+
+def test_map_keeps_the_selected_device_when_another_one_arrives(window):
+    nas = Device(id="b", mac="b", name="nas", active=True, link="Box · port 2")
+    window.show_devices([nas])
+    tree = window.map_tab.tree
+    tree.setCurrentItem(tree.topLevelItem(0).child(0).child(0))
+    window.show_devices([nas, Device(id="a", mac="a", name="aaa", active=True, link="Box · port 2")])
+    assert tree.currentItem().text(0) == "nas"
