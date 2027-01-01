@@ -264,6 +264,8 @@ FR = {
     "{} already present (same name), not imported.": "{} déjà présents (même nom), non importés.",
     "{} was created without all its numbers, check it ({}/{} done): {}":
         "{} a été créé sans tous ses numéros, vérifiez-le ({}/{} faits) : {}",
+    "Ring the phone...": "Faire sonner le téléphone...", "Make the home phone ring?": "Faire sonner le téléphone fixe ?",
+    "Stop the phone ringing?": "Arrêter la sonnerie du téléphone ?",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 

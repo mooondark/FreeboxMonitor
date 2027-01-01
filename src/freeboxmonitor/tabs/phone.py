@@ -23,7 +23,8 @@ class PhoneTab(SettingsTab):
         box.addWidget(QtWidgets.QLabel(lx("Call log")))
         box.addWidget(self.calls, 1)
         box.addLayout(self.button_bar((
-            ("Refresh", "refreshCall", self.load), ("Mark all as read", "readAllCalls", self.read_all_click),
+            ("Refresh", "refreshCall", self.load), ("Ring the phone...", "phoneRing", self.ring_click),
+            ("Mark all as read", "readAllCalls", self.read_all_click),
             ("Delete", "deleteCall", self.delete_call_click),
             ("Delete All...", "deleteAllCalls", self.delete_all_calls_click))))
 
@@ -53,6 +54,13 @@ class PhoneTab(SettingsTab):
                                 lx("Yes") if c.get("new") else ""] for c in calls])
         self.fill(self.contacts, [[c.id, c.name(), c.company, *(c.number(t) for t in api.TYPES)]
                                   for c in self.entries])
+
+    def ring_click(self):
+        def ask(ringing):
+            question = "Stop the phone ringing?" if ringing else "Make the home phone ring?"
+            if self.window_.ask(mx(question)):
+                self.write(lambda: api.ring(self.window_.session, not ringing))
+        self.window_.tasks.run(lambda: api.is_ringing(self.window_.session), ask, self.window_.show_error)
 
     # Call log
     def read_all_click(self):

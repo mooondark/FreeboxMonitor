@@ -45,6 +45,15 @@ def mark_all_read(session):
     session.post("call/log/mark_all_as_read/", {})
 
 
+def is_ringing(session):
+    return any(p.get("type") == "fxs" and p.get("is_ringing") for p in session.get("phone/") or [])
+
+
+def ring(session, start):
+    # Not in the public documentation: these are the calls made by Freebox OS itself
+    session.post(f"phone/fxs_ring_{'start' if start else 'stop'}/", {})
+
+
 def contacts(session):
     result = []
     for c in session.get("contact/?limit=-1") or []:

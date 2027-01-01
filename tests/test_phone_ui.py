@@ -167,3 +167,20 @@ def test_map_keeps_the_selected_device_when_another_one_arrives(window):
     tree.setCurrentItem(tree.topLevelItem(0).child(0).child(0))
     window.show_devices([nas, Device(id="a", mac="a", name="aaa", active=True, link="Box · port 2")])
     assert tree.currentItem().text(0) == "nas"
+
+
+@pytest.mark.parametrize("ringing,path", [(False, "phone/fxs_ring_start/"), (True, "phone/fxs_ring_stop/")])
+def test_ring_button_starts_or_stops_according_to_the_phone(window, ringing, path):
+    tab = open_phone(window)
+    window.session.get = lambda p: {"phone/": [{"type": "fxs", "is_ringing": ringing}], "contact/?limit=-1": [],
+                                    "call/log/": []}[p]
+    tab.ring_click()
+    assert window.session.writes == [("post", path, {})] and len(window.questions) == 1
+
+
+def test_ring_refused_sends_nothing(window):
+    tab = open_phone(window)
+    window.session.get = lambda p: [{"type": "fxs", "is_ringing": False}]
+    window.answer = False
+    tab.ring_click()
+    assert window.session.writes == []
