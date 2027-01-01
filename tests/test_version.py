@@ -5,5 +5,5 @@ from test_phone_ui import Box
 
 
 def test_window_title_shows_the_version(app):
-    assert __version__ == "1.00"
-    assert MainWindow(Box(), start=False).windowTitle() == "Freebox Monitor 1.00"
+    assert __version__ == "1.01"
+    assert MainWindow(Box(), start=False).windowTitle() == "Freebox Monitor 1.01"
