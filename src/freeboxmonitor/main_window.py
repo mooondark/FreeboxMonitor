@@ -57,19 +57,28 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self._timer = QtCore.QTimer(self, singleShot=True, interval=REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
         self._auto_refresh = start
-        if names.error:
-            self.show_status(names.error)
+        self.names_warning = QtWidgets.QLabel(names.error)
+        self.statusBar().addPermanentWidget(self.names_warning)
         if start:
             QtCore.QTimer.singleShot(0, self.connect_box)
 
     # Connection & refresh
     def connect_box(self):
-        if self.session.has_token():
-            self.show_status(lx("Loading..."))
+        self.show_status(lx("Loading..."))
+        self.refresh()
+
+    def register(self):
+        def done(_):
+            self._refreshing = False
             self.refresh()
-        else:
-            self.show_status(lx("Accept the request on the Freebox screen..."), 0)
-            self.tasks.run(self.session.register, lambda _: self.refresh(), self.show_error)
+
+        def failed(error):
+            self._refreshing = False      # No automatic retry: the Refresh button asks again
+            self.show_status(str(error), 0)
+            self.show_error(error)
+        self._refreshing = True
+        self.show_status(lx("Accept the request on the Freebox screen..."), 0)
+        self.tasks.run(self.session.register, done, failed)
 
     def refresh(self, then=None):
         """Read the devices again. `then` runs once a read started after this call is displayed."""
@@ -77,6 +86,9 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
             self._after_refresh.append(then)
         self._timer.stop()
         if self._refreshing:
+            return
+        if not self.session.has_token():
+            self.register()
             return
         self._refreshing = True
         waiting, self._after_refresh = self._after_refresh, []
@@ -134,6 +146,7 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         device_id = selected_id(self.device_list)
         if device_id:
             self.info_devices.selectRow(find_row(self.info_devices, device_id))
+            self.show_device()      # No selection signal when it was already selected
         self.tabs.setCurrentWidget(self.info_tab)
 
     def store_names(self, pairs):

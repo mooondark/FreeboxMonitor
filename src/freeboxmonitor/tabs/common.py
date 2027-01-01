@@ -38,6 +38,10 @@ def sync_rows(table, devices, fill):
     """Update the table in place so that sort order and selection survive a refresh."""
     table.setSortingEnabled(False)
     ids = {d.id for d in devices}
+    if selected_id(table) not in ids:
+        # Qt would move the selection to a neighbour: actions must never change target by themselves
+        table.clearSelection()
+        table.setCurrentCell(-1, -1)
     for row in reversed(range(table.rowCount())):
         if table.item(row, 0).text() not in ids:
             table.removeRow(row)

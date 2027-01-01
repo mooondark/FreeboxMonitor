@@ -38,7 +38,7 @@ class DeviceInfoTab:
         buttons = QtWidgets.QHBoxLayout()
         buttons.setSpacing(30)
         self.device_buttons = {}
-        for label, name, action in (("Refresh", "refresh", self.show_device),
+        for label, name, action in (("Refresh", "refresh", self.reread_device),
                                     ("Assign Name...", "assignName", self.assign_name_click),
                                     ("Assign Type...", "assignType", self.assign_type_click),
                                     ("Forget...", "forget", self.forget_click),
@@ -49,6 +49,7 @@ class DeviceInfoTab:
             buttons.addWidget(button)
         self.block_button = self.device_buttons["block"]
         self.blocked = False
+        self._shown = 0         # Drops the answers meant for an earlier display
 
         box = QtWidgets.QVBoxLayout(tab)
         box.addLayout(lists, 1)
@@ -77,8 +78,12 @@ class DeviceInfoTab:
         self.block_button.setToolTip("" if allowed else
                                      lx("Grant 'Parental control' to the FbxStat application in Freebox OS."))
 
+    def reread_device(self):
+        self.refresh(then=self.show_device)
+
     def show_device(self):
         d = self.current_device()
+        self._shown += 1
         self.blocked = False
         self.info_attributes.setRowCount(0)
         if d is None:
@@ -87,12 +92,13 @@ class DeviceInfoTab:
         self.show_attributes(d)
         self.update_info_buttons()
         if d.mac and self.session.permissions.get("parental"):
-            def blocked_known(blocked, device_id=d.id):
-                if selected_id(self.info_devices) == device_id:
+            def blocked_known(blocked, shown=self._shown):
+                if shown == self._shown:
                     self.blocked = blocked
                     self.add_attribute("Blocked", yes_no(blocked))
                     self.update_info_buttons()
-            self.tasks.run(lambda: api.is_blocked(self.session, d.mac), blocked_known, self.show_error)
+            self.tasks.run(lambda: api.is_blocked(self.session, d.mac), blocked_known,
+                           lambda e: self.show_status(str(e)))
 
     def add_attribute(self, label, value):
         if value in ("", None):
