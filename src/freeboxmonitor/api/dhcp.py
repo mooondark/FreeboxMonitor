@@ -3,6 +3,7 @@ import ipaddress
 import re
 from dataclasses import dataclass, field, replace  # noqa: F401 (replace is part of the module interface)
 
+DNS_SLOTS = 5       # As in Freebox OS
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
 
 
@@ -115,7 +116,8 @@ def delete_lease(session, lease_id):
 
 def save_config(session, config):
     session.put("dhcp/config/", {"enabled": config.enabled, "ip_range_start": config.start,
-                                 "ip_range_end": config.end, "dns": config.dns})
+                                 "ip_range_end": config.end,
+                                 "dns": (config.dns + [""] * DNS_SLOTS)[:DNS_SLOTS]})
 
 
 def save_ipv6_dns(session, custom, servers):

@@ -178,7 +178,15 @@ def test_dhcp_setup_sends_ipv6_dns_only_when_changed(window, monkeypatch):
     assert [w[1] for w in window.session.writes] == ["dhcp/config/"]
 
     window.session.writes.clear()
-    fill_form(monkeypatch, True, "192.168.1.10", "192.168.1.200", "192.168.1.254", True, "2a01:4f8:c013:29d::122", "")
+    fill_form(monkeypatch, True, "192.168.1.10", "192.168.1.200", "192.168.1.254", "", "", "", "", True, "2a01:4f8:c013:29d::122", "")
     window.dhcp_tab.setup_click()
     assert window.session.writes[1] == ("put", "dhcpv6/config/",
                                         {"use_custom_dns": True, "dns": ["2a01:4f8:c013:29d::122", ""]})
+
+
+def test_dhcp_setup_has_five_dns_fields_and_skips_gaps(window, monkeypatch):
+    window.tabs.setCurrentWidget(window.dhcp_tab)
+    fill_form(monkeypatch, True, "192.168.1.10", "192.168.1.200", "9.9.9.9", "", "1.1.1.1", "", "8.8.8.8",
+              True, "2001:678:8::3", "")
+    window.dhcp_tab.setup_click()
+    assert window.session.writes[0][2]["dns"] == ["9.9.9.9", "1.1.1.1", "8.8.8.8", "", ""]

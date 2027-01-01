@@ -101,9 +101,11 @@ class DhcpTab(SettingsTab):
             return
 
         def build(v):
-            return api.DhcpConfig(v[0], v[1], v[2], c.gateway, c.netmask, v[3].replace(",", " ").split(), v[4], v[5:7])
+            return api.DhcpConfig(v[0], v[1], v[2], c.gateway, c.netmask, [s for s in v[3:8] if s], v[8], v[9:11])
         values = self.form("DHCP Setup...", [("DHCP enabled", c.enabled), ("Range start", c.start),
-                                             ("Range end", c.end), ("DNS servers", ", ".join(c.dns)),
+                                             ("Range end", c.end),
+                                             *((mx("DNS server {}").format(i + 1), (c.dns[i:i + 1] or [""])[0])
+                                               for i in range(api.DNS_SLOTS)),
                                              ("Force custom IPv6 DNS servers", c.dns6_custom),
                                              ("Primary IPv6 DNS server", c.dns6[0]),
                                              ("Secondary IPv6 DNS server", c.dns6[1])],

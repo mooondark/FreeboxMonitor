@@ -96,6 +96,7 @@ FR = {
     "Primary IPv6 DNS server": "Serveur DNS IPv6 primaire", "Secondary IPv6 DNS server": "Serveur DNS IPv6 secondaire",
     "Invalid IPv6 address.": "Adresse IPv6 invalide.",
     "Enter at least one IPv6 DNS server.": "Saisissez au moins un serveur DNS IPv6.",
+    "DNS server {}": "Serveur DNS {}",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 

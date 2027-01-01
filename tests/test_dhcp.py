@@ -46,7 +46,8 @@ def test_requests():
         ("put", "dhcp/static_lease/ID", {"ip": "192.168.1.31", "comment": "x"}),
         ("delete", "dhcp/static_lease/ID"),
         ("put", "dhcp/config/", {"enabled": True, "ip_range_start": "192.168.1.10",
-                                 "ip_range_end": "192.168.1.200", "dns": ["192.168.1.254"]}),
+                                 "ip_range_end": "192.168.1.200",
+                                 "dns": ["192.168.1.254", "", "", "", ""]}),
     ]
 
 
