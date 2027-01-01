@@ -65,12 +65,12 @@ def listing(mac_list):
 
 def test_wired_device_alone_on_its_port_gets_the_port_counters():
     d = devices.list_devices(listing([{"mac": PC}]))[0]
-    assert (d.link, d.rx, d.tx, d.rx_rate, d.tx_rate) == ("Box · port 2", 500, 100, 50, 10)
+    assert (d.link, d.rx, d.tx, d.rx_rate, d.tx_rate) == ("Port 2", 500, 100, 50, 10)
 
 
 def test_wired_device_sharing_its_port_has_no_counters():
     d = devices.list_devices(listing([{"mac": PC}, {"mac": PHONE}]))[0]
-    assert (d.link, d.rx, d.rx_rate) == ("Box · port 2", None, None)
+    assert (d.link, d.rx, d.rx_rate) == ("Port 2", None, None)
 
 
 def rules(*macs_per_rule):
@@ -116,7 +116,7 @@ def test_rename_type_wake_forget_requests():
 def test_port_9999_is_named_sfp():
     session = listing([{"mac": PC}])
     session.replies["switch/status/"] = [{"id": 9999, "link": "up", "mac_list": [{"mac": PC}, {"mac": PHONE}]}]
-    assert devices.list_devices(session)[0].link == "Box · port SFP+"
+    assert devices.list_devices(session)[0].link == "Port SFP+"
 
 
 def test_ipv6_local_is_the_last_used_link_local_address():

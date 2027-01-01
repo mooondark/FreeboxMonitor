@@ -110,7 +110,7 @@ def leaves(item):
 
 def test_map_and_repeater_follow_the_devices(window):
     window.show_devices([Device(id="a", mac="a", name="tv", active=True, link="Salon · Wi-Fi 5G"),
-                         Device(id="b", mac="b", name="nas", active=True, link="Box · port 2")])
+                         Device(id="b", mac="b", name="nas", active=True, link="Port 2")])
     tree = window.map_tab.tree
     assert sorted(x for i in range(tree.topLevelItemCount()) for x in leaves(tree.topLevelItem(i))) == ["nas", "tv"]
     window.tabs.setCurrentWidget(window.repeater_tab)
@@ -161,11 +161,11 @@ def test_null_in_a_call_does_not_crash(window):
 
 
 def test_map_keeps_the_selected_device_when_another_one_arrives(window):
-    nas = Device(id="b", mac="b", name="nas", active=True, link="Box · port 2")
+    nas = Device(id="b", mac="b", name="nas", active=True, link="Port 2")
     window.show_devices([nas])
     tree = window.map_tab.tree
     tree.setCurrentItem(tree.topLevelItem(0).child(0).child(0))
-    window.show_devices([nas, Device(id="a", mac="a", name="aaa", active=True, link="Box · port 2")])
+    window.show_devices([nas, Device(id="a", mac="a", name="aaa", active=True, link="Port 2")])
     assert tree.currentItem().text(0) == "nas"
 
 

@@ -32,8 +32,8 @@ def diff(old, devices, now):
 
 
 def _same_link(a, b):
-    """The port of a wired device is not always known: "Box" and "Box · port 2" are the same link."""
-    return a.startswith(f"{b} · port ") or b.startswith(f"{a} · port ")
+    """The port of a wired device is not always known: "Box" and "Port 2" are the same link."""
+    return (a == "Box" and b.startswith("Port ")) or (b == "Box" and a.startswith("Port "))
 
 
 def new_devices(devices, now, days=7):
@@ -97,5 +97,7 @@ def topology(devices):
     tree = {}
     for d in sorted((d for d in devices if d.active), key=lambda d: (d.link, (d.name or d.mac).lower())):
         access_point, _, link = d.link.partition(" · ")
+        if access_point.startswith("Port "):    # A port of the box is named alone
+            access_point, link = "Box", access_point
         tree.setdefault(access_point or "Box", {}).setdefault(link or "Unknown link", []).append(d)
     return tree
