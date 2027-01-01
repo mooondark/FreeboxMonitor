@@ -120,7 +120,7 @@ FR = {
     'Hidden network': 'Réseau masqué',
     'Change the Wi-Fi settings?': 'Modifier les réglages Wi-Fi ?',
     'The network name must have 1 to 32 characters.': 'Le nom du réseau compte 1 à 32 caractères.',
-    'The key must have 8 to 63 characters.': 'La clé compte 8 à 63 caractères.',
+    'The key must have 8 to 63 characters, without accents.': 'La clé compte 8 à 63 caractères, sans accents.',
     'Guest access': 'Accès invités',
     'Access': 'Accès',
     'Close': 'Fermer',
@@ -148,7 +148,8 @@ FR = {
     'Friday': 'Vendredi',
     'Saturday': 'Samedi',
     'Sunday': 'Dimanche',
-    'Change the DMZ settings?': 'Modifier la DMZ ?',
+    'Expose {} to the whole Internet (DMZ)?': 'Exposer {} à tout Internet (DMZ) ?',
+    'Disable the DMZ?': 'Désactiver la DMZ ?',
     'Provider': 'Fournisseur',
     'User': 'Utilisateur',
     'Password (empty: unchanged)': 'Mot de passe (vide : inchangé)',
@@ -163,6 +164,9 @@ FR = {
     'The brightness goes from 0 to 100.': 'La luminosité va de 0 à 100.',
     'Change the screen settings?': "Modifier les réglages de l'écran ?",
     'Reboot the Freebox? Internet, phone and TV will stop for a few minutes.': 'Redémarrer la Freebox ? Internet, téléphone et télévision seront coupés quelques minutes.',
+    "Repeat the new key": "Répétez la nouvelle clé", "The two keys are different.": "Les deux clés sont différentes.",
+    "Only {} of {} bands were changed. Check the Wi-Fi in Freebox OS. ({})":
+        "Seules {} bandes sur {} ont été modifiées. Vérifiez le Wi-Fi dans Freebox OS. ({})",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 

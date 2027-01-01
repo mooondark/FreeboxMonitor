@@ -144,8 +144,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
     display_error = show_error      # Name expected by the table export
 
     def ask(self, question):
-        return QtWidgets.QMessageBox.question(self, "Freebox Monitor", question) == \
-            QtWidgets.QMessageBox.StandardButton.Yes
+        yes, no = QtWidgets.QMessageBox.StandardButton.Yes, QtWidgets.QMessageBox.StandardButton.No
+        return QtWidgets.QMessageBox.question(self, "Freebox Monitor", question, yes | no, no) == yes
 
     # Actions
     @staticmethod

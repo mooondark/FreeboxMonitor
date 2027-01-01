@@ -4,6 +4,12 @@ import ipaddress
 DDNS_PROVIDERS = ["dyndns", "noip", "ovh"]
 
 
+class PartialWrite(Exception):
+    def __init__(self, done, total, cause):
+        super().__init__(str(cause))
+        self.done, self.total = done, total
+
+
 def wifi_enabled(session):
     return session.get("wifi/config/").get("enabled", False)
 
@@ -24,15 +30,21 @@ def wifi_network(session):
 def validate_wifi(ssid, key):
     if not 1 <= len(ssid.encode()) <= 32:
         return "The network name must have 1 to 32 characters."
-    if key and not 8 <= len(key) <= 63:
-        return "The key must have 8 to 63 characters."
+    if key and not (8 <= len(key) <= 63 and key.isascii() and key.isprintable()):
+        return "The key must have 8 to 63 characters, without accents."
     return ""
 
 
 def save_wifi_network(session, bss_ids, ssid, key, hidden):
     config = {"ssid": ssid, "hide_ssid": hidden, **({"key": key} if key else {})}
-    for bss_id in bss_ids:
-        session.put(f"wifi/bss/{bss_id}", {"config": config})
+    failures = []
+    for bss_id in bss_ids:      # Every band is tried: a half changed network is the worst outcome
+        try:
+            session.put(f"wifi/bss/{bss_id}", {"config": config})
+        except Exception as e:
+            failures.append(e)
+    if failures:
+        raise PartialWrite(len(bss_ids) - len(failures), len(bss_ids), failures[0])
 
 
 def schedule(session):
@@ -66,9 +78,11 @@ def validate_dmz(enabled, ip):
     if not enabled and not ip:
         return ""
     try:
-        ipaddress.IPv4Address(ip)
+        address = ipaddress.IPv4Address(ip)
     except ValueError:
         return "Invalid IP address."
+    if not address.is_private or address.is_unspecified:
+        return "The address is outside the local network."
     return ""
 
 

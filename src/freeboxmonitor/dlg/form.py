@@ -5,7 +5,11 @@ from freeboxmonitor.app.lang import lx
 from freeboxmonitor.dlg.device import button_box
 
 
-class Password(str):
+class Raw(str):
+    """A text where leading and trailing spaces matter."""
+
+
+class Password(Raw):
     """A value typed masked."""
 
 
@@ -15,7 +19,7 @@ class FormDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle(title)
         self._check = check
-        self._widgets = []
+        self._widgets, self._raw = [], []
         layout = QtWidgets.QFormLayout(self)
         if note:
             layout.addRow(QtWidgets.QLabel(note, wordWrap=True))
@@ -33,6 +37,7 @@ class FormDialog(QtWidgets.QDialog):
                 if isinstance(value, Password):
                     widget.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
             self._widgets.append(widget)
+            self._raw.append(isinstance(value, Raw))
             layout.addRow(lx(label), widget)
         self._error = QtWidgets.QLabel()
         layout.addRow(self._error)
@@ -40,7 +45,8 @@ class FormDialog(QtWidgets.QDialog):
 
     def values(self):
         return [w.currentText() if isinstance(w, QtWidgets.QComboBox)
-                else w.isChecked() if isinstance(w, QtWidgets.QCheckBox) else w.text().strip() for w in self._widgets]
+                else w.isChecked() if isinstance(w, QtWidgets.QCheckBox) else w.text() if raw else w.text().strip()
+                for w, raw in zip(self._widgets, self._raw)]
 
     def set_values(self, values):
         for widget, value in zip(self._widgets, values):

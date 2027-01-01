@@ -69,3 +69,40 @@ def test_schedule_grid_changes_only_the_selected_slots(window):
     dialog.set_selection("off")
     mapping = dialog.mapping()
     assert mapping[48:50] == ["off", "off"] and mapping.count("off") == 2
+
+
+def open_wifi(window, monkeypatch, *values):
+    window.session.get = lambda path: [{"id": "AA", "use_shared_params": True,
+                                        "shared_bss_params": {"ssid": " home ", "hide_ssid": False}}]
+    fill_form(monkeypatch, *values)
+    window.actions_tab.wifi_config_click()
+
+
+def test_wifi_name_spaces_are_kept(window, monkeypatch):
+    open_wifi(window, monkeypatch, " home ", "", "", True)
+    assert window.session.writes == [("put", "wifi/bss/AA", {"config": {"ssid": " home ", "hide_ssid": True}})]
+
+
+def test_wifi_key_typed_differently_twice_is_not_sent(window, monkeypatch):
+    open_wifi(window, monkeypatch, " home ", "secretpass1", "secretpass2", False)
+    assert window.session.writes == []
+
+
+def test_wifi_unchanged_form_writes_nothing(window, monkeypatch):
+    open_wifi(window, monkeypatch, " home ", "", "", False)
+    assert window.session.writes == [] and window.questions == []
+
+
+def test_very_long_brightness_is_refused_not_raised(window, monkeypatch):
+    window.session.get = lambda path: {"brightness": 100}
+    fill_form(monkeypatch, "9" * 5000, False, False)
+    window.actions_tab.screen_click()
+    assert window.session.writes == []
+
+
+def test_confirmation_defaults_to_no(app, monkeypatch):
+    seen = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question",
+                        lambda *a: seen.append(a) or QtWidgets.QMessageBox.StandardButton.No)
+    assert MainWindow(Box(), start=False).ask("?") is False
+    assert seen[0][-1] == QtWidgets.QMessageBox.StandardButton.No

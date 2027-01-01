@@ -57,3 +57,25 @@ def test_bad_wifi_values_are_refused(ssid, key):
 @pytest.mark.parametrize("enabled,ip", [(True, ""), (True, "nas"), (False, "zz")])
 def test_bad_dmz_is_refused(enabled, ip):
     assert box.validate_dmz(enabled, ip)
+
+
+def test_partial_wifi_write_tries_every_band_and_says_how_many_changed():
+    class Flaky(Session):
+        def put(self, path, body):
+            if path.endswith("BB"):
+                raise RuntimeError("unreachable")
+            self.calls.append(path)
+
+    s = Flaky()
+    with pytest.raises(box.PartialWrite) as error:
+        box.save_wifi_network(s, ["AA", "BB", "CC"], "home", "", False)
+    assert s.calls == ["wifi/bss/AA", "wifi/bss/CC"] and (error.value.done, error.value.total) == (2, 3)
+
+
+def test_wifi_key_must_be_printable_ascii():
+    assert box.validate_wifi("home", "clé-secrète")
+
+
+@pytest.mark.parametrize("ip", ["0.0.0.0", "8.8.8.8"])
+def test_dmz_needs_a_local_address(ip):
+    assert box.validate_dmz(True, ip)

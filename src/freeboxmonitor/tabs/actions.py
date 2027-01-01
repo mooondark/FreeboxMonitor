@@ -4,7 +4,7 @@ from PyQt6 import QtWidgets
 from freeboxmonitor.api import box as api
 from freeboxmonitor.app import LmConfig
 from freeboxmonitor.app.lang import lx, mx
-from freeboxmonitor.dlg.form import Password
+from freeboxmonitor.dlg.form import Password, Raw
 from freeboxmonitor.dlg.guests import GuestDialog
 from freeboxmonitor.dlg.schedule import ScheduleDialog
 from freeboxmonitor.tabs.settings import SettingsTab
@@ -71,11 +71,23 @@ class ActionsTab(SettingsTab):
                 self.window_.show_error(mx("No network uses the common settings. Change them in Freebox OS."))
                 return
             values = self.form("Wi-Fi configuration", [
-                ("Network name", ssid), ("New key (empty: unchanged)", Password()), ("Hidden network", hidden)],
-                lambda v: api.validate_wifi(v[0], v[1]))
-            if values and self.confirm("Change the Wi-Fi settings?", risky=True):
-                self.send(lambda s: api.save_wifi_network(s, ids, *values))
+                ("Network name", Raw(ssid)), ("New key (empty: unchanged)", Password()),
+                ("Repeat the new key", Password()), ("Hidden network", hidden)],
+                lambda v: api.validate_wifi(v[0], v[1]) or ("" if v[1] == v[2] else "The two keys are different."))
+            if not values or values == [ssid, "", "", hidden]:
+                return      # Writing restarts the Wi-Fi, even without any change
+            name, key, _, hide = values
+            if self.confirm("Change the Wi-Fi settings?", risky=True):
+                self.send(lambda s: self.save_network(s, ids, name, key, hide))
         self.read_then(api.wifi_network, edit)
+
+    @staticmethod
+    def save_network(session, ids, name, key, hidden):
+        try:
+            api.save_wifi_network(session, ids, name, key, hidden)
+        except api.PartialWrite as e:
+            raise RuntimeError(mx("Only {} of {} bands were changed. Check the Wi-Fi in Freebox OS. ({})").format(
+                e.done, e.total, e)) from e
 
     def guests_click(self):
         self.read_then(api.guests, lambda keys: GuestDialog(keys, self.add_guest, self.delete_guest, self).exec())
@@ -87,8 +99,8 @@ class ActionsTab(SettingsTab):
             if not v[0]:
                 return "Enter a name."
             if api.validate_wifi("guest", v[1]) or not v[1]:
-                return "The key must have 8 to 63 characters."
-            return "" if v[2].isdecimal() and v[3].isdecimal() else "Enter numbers."
+                return "The key must have 8 to 63 characters, without accents."
+            return "" if all(n.isdecimal() and len(n) <= 5 for n in v[2:4]) else "Enter numbers."
         values = self.form("Add a guest access", [
             ("Name", ""), ("Key", ""), ("Duration (hours, 0: unlimited)", "24"),
             ("Devices (0: unlimited)", "0"), ("Access", lx(ACCESS["net_only"]), list(labels))], check)
@@ -117,7 +129,8 @@ class ActionsTab(SettingsTab):
         def edit(current):
             values = self.form("DMZ...", [("Enabled", current[0]), ("IP", current[1])],
                                lambda v: api.validate_dmz(*v))
-            if values and self.confirm("Change the DMZ settings?"):
+            question = "Expose {} to the whole Internet (DMZ)?" if values and values[0] else "Disable the DMZ?"
+            if values and self.confirm(question, *values[1:]):
                 self.send(lambda s: api.set_dmz(s, *values))
         self.read_then(api.dmz, edit)
 
@@ -150,7 +163,7 @@ class ActionsTab(SettingsTab):
                 ("Brightness (0-100)", current.get("brightness", 100)),
                 ("Hide the status LED", current.get("hide_status_led", False)),
                 ("Hide the Wi-Fi key", current.get("hide_wifi_key", False))],
-                lambda v: "" if v[0].isdecimal() and int(v[0]) <= 100 else "The brightness goes from 0 to 100.")
+                lambda v: "" if v[0].isdecimal() and len(v[0]) <= 3 and int(v[0]) <= 100 else "The brightness goes from 0 to 100.")
             if values and self.confirm("Change the screen settings?"):
                 self.send(lambda s: api.set_lcd(s, int(values[0]), values[1], values[2]))
         self.read_then(api.lcd, edit)
