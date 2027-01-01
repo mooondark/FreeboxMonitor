@@ -4,6 +4,8 @@ Application de bureau pour surveiller et régler une Freebox depuis le réseau l
 l'[API Freebox OS](https://dev.freebox.fr/sdk/os/). Son interface reprend celle de
 [LiveboxMonitor](https://github.com/p-dor/LiveboxMonitor), en français ou en anglais.
 
+<img width="1374" height="832" alt="image" src="https://github.com/user-attachments/assets/3b570f04-732b-401b-bfbc-f67dd5e16089" />
+
 ## Fonctions
 
 | Onglet | Contenu |
