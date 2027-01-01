@@ -17,6 +17,9 @@ from freeboxmonitor.tabs.boxinfo import BoxInfoTab
 from freeboxmonitor.tabs.dashboard import DashboardTab
 from freeboxmonitor.tabs.events import EventsTab
 from freeboxmonitor.tabs.graphs import GraphTab
+from freeboxmonitor.tabs.netmap import MapTab
+from freeboxmonitor.tabs.phone import PhoneTab
+from freeboxmonitor.tabs.repeater import RepeaterTab
 from freeboxmonitor.tabs.common import find_row, selected_id
 from freeboxmonitor.tabs.dhcp import DhcpTab
 from freeboxmonitor.tabs.nat import NatTab
@@ -58,6 +61,10 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self.tabs.addTab(self.graphs_tab, lx("Graph"))
         self.tabs.addTab(self.events_tab, lx("Events"))
         self.tabs.addTab(self.boxinfo_tab, lx("Freebox Infos"))
+        self.map_tab, self.repeater_tab, self.phone_tab = MapTab(self), RepeaterTab(self), PhoneTab(self)
+        self.tabs.addTab(self.map_tab, lx("Map"))
+        self.tabs.addTab(self.repeater_tab, lx("Repeaters"))
+        self.tabs.addTab(self.phone_tab, lx("Phone"))
         self.dhcp_tab, self.nat_tab = DhcpTab(self), NatTab(self)
         self.tabs.addTab(self.dhcp_tab, lx("DHCP"))
         self.tabs.addTab(self.nat_tab, lx("NAT/PAT"))
@@ -68,8 +75,11 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
                   (lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info",
                                       self.graphs_tab.objectName(): "chart-line",
                                       self.events_tab.objectName(): "bell",
-                                      self.boxinfo_tab.objectName(): "gauge"}),
-                  (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route"}),
+                                      self.boxinfo_tab.objectName(): "gauge",
+                                      self.map_tab.objectName(): "waypoints",
+                                      self.repeater_tab.objectName(): "radio-tower"}),
+                  (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route",
+                                   self.phone_tab.objectName(): "phone"}),
                   ("", {self.actions_tab.objectName(): "zap"})]
         sidebar = LmSidebar(self.tabs, groups)
         central = QtWidgets.QWidget(self, objectName="centralWidget")
@@ -156,6 +166,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         if events:
             self.events_tab.show_events()
         self.dashboard_tab.update_devices()
+        self.map_tab.show_devices(devices)
+        self.repeater_tab.update_devices()
         self.update_device_list()
         self.update_info_list()
         self.update_info_buttons()

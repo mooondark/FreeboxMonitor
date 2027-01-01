@@ -90,3 +90,12 @@ def versions(session):
     system = session.get("system/")
     result = [(system.get("model_info", {}).get("pretty_name", "Freebox"), system.get("firmware_version", "?"))]
     return result + [(r.get("name", "Repeater"), r.get("firmware_version", "?")) for r in session.get("repeater/") or []]
+
+
+def topology(devices):
+    """{access point: {port or band: [devices]}} of the active devices."""
+    tree = {}
+    for d in sorted((d for d in devices if d.active), key=lambda d: (d.link, (d.name or d.mac).lower())):
+        access_point, _, link = d.link.partition(" · ")
+        tree.setdefault(access_point or "Box", {}).setdefault(link or "Unknown link", []).append(d)
+    return tree
