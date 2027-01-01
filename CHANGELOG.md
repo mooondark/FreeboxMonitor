@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## À paraître
+## 1.03 - 2027-01-01
 
 - Carte graphique du réseau, reprise de LiveboxMonitor, à la place de la liste : ports, bandes Wi-Fi, répéteurs,
   switchs déduits, nœuds déplaçables. Seuls les appareils actifs y figurent.
