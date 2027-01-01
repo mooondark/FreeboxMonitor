@@ -1,7 +1,7 @@
 """DHCP server and leases."""
 import ipaddress
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace  # noqa: F401 (replace is part of the module interface)
 
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
 
@@ -32,18 +32,26 @@ class DhcpConfig:
     gateway: str
     netmask: str
     dns: list = field(default_factory=list)
+    dns6_custom: bool = False
+    dns6: list = field(default_factory=list)    # Primary, secondary
 
 
 def read(session):
     c = session.get("dhcp/config/")
     config = DhcpConfig(c.get("enabled", False), c.get("ip_range_start", ""), c.get("ip_range_end", ""),
                         c.get("gateway", ""), c.get("netmask", ""), [d for d in c.get("dns", []) if d])
+    v6 = session.get("dhcpv6/config/")
+    config.dns6_custom, config.dns6 = v6.get("use_custom_dns", False), _two(v6.get("dns", []))
     static = [StaticLease(s["id"], s.get("mac", "").upper(), s.get("ip", ""), s.get("comment", ""), s.get("hostname", ""))
               for s in session.get("dhcp/static_lease/") or []]
     dynamic = [DynamicLease(d.get("mac", "").upper(), d.get("ip", ""), d.get("hostname", ""),
                             d.get("lease_remaining", 0), d.get("is_static", False))
                for d in session.get("dhcp/dynamic_lease/") or []]
     return config, static, dynamic
+
+
+def _two(servers):
+    return (list(servers) + ["", ""])[:2]
 
 
 def _address(text):
@@ -62,6 +70,13 @@ def validate_config(config):
     start, end = _address(config.start), _address(config.end)
     if start is None or end is None or any(_address(d) is None for d in config.dns):
         return "Invalid IP address."
+    for server in filter(None, config.dns6):
+        try:
+            ipaddress.IPv6Address(server)
+        except ValueError:
+            return "Invalid IPv6 address."
+    if config.dns6_custom and not any(config.dns6):
+        return "Enter at least one IPv6 DNS server."
     if start not in _network(config) or end not in _network(config):
         return "The address is outside the local network."
     if start > end:
@@ -101,3 +116,7 @@ def delete_lease(session, lease_id):
 def save_config(session, config):
     session.put("dhcp/config/", {"enabled": config.enabled, "ip_range_start": config.start,
                                  "ip_range_end": config.end, "dns": config.dns})
+
+
+def save_ipv6_dns(session, custom, servers):
+    session.put("dhcpv6/config/", {"use_custom_dns": custom, "dns": _two(servers)})

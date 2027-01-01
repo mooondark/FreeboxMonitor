@@ -13,6 +13,7 @@ REPLIES = {
                             "hostname": "nas"}],
     "dhcp/dynamic_lease/": [{"mac": "AA:BB:CC:00:00:02", "ip": "192.168.1.30", "hostname": "pc",
                              "lease_remaining": 3700}],
+    "dhcpv6/config/": {"enabled": True, "use_custom_dns": True, "dns": ["2001:678:8::3", ""]},
     "fw/redir/": [{"id": 4, "enabled": True, "ip_proto": "tcp", "wan_port_start": 80, "wan_port_end": 80,
                    "lan_ip": "192.168.1.20", "lan_port": 8080, "src_ip": "0.0.0.0", "comment": "web"}],
 }
@@ -163,3 +164,21 @@ def test_partial_import_tells_how_far_it_went(window, tmp_path, monkeypatch):
 def test_buttons_have_icons(window, tab):
     buttons = getattr(window, tab).findChildren(QtWidgets.QPushButton)
     assert buttons and all(not b.icon().isNull() for b in buttons)
+
+
+def test_dhcp_setup_sends_ipv6_dns_only_when_changed(window, monkeypatch):
+    window.tabs.setCurrentWidget(window.dhcp_tab)
+    assert "2001:678:8::3" in column(window.dhcp_tab.server, 2)
+
+    def press_ok(dialog):
+        dialog.accept()
+        return dialog.result()
+    monkeypatch.setattr(FormDialog, "exec", press_ok)
+    window.dhcp_tab.setup_click()
+    assert [w[1] for w in window.session.writes] == ["dhcp/config/"]
+
+    window.session.writes.clear()
+    fill_form(monkeypatch, True, "192.168.1.10", "192.168.1.200", "192.168.1.254", True, "2a01:4f8:c013:29d::122", "")
+    window.dhcp_tab.setup_click()
+    assert window.session.writes[1] == ("put", "dhcpv6/config/",
+                                        {"use_custom_dns": True, "dns": ["2a01:4f8:c013:29d::122", ""]})

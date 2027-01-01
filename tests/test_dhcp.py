@@ -48,3 +48,14 @@ def test_requests():
         ("put", "dhcp/config/", {"enabled": True, "ip_range_start": "192.168.1.10",
                                  "ip_range_end": "192.168.1.200", "dns": ["192.168.1.254"]}),
     ]
+
+
+def test_ipv6_dns_request_keeps_two_slots():
+    s = Session()
+    dhcp.save_ipv6_dns(s, True, ["2001:678:8::3"])
+    assert s.calls == [("put", "dhcpv6/config/", {"use_custom_dns": True, "dns": ["2001:678:8::3", ""]})]
+
+
+@pytest.mark.parametrize("custom,servers", [(True, ["", ""]), (True, ["192.168.1.1", ""]), (False, ["zz", ""])])
+def test_bad_ipv6_dns_is_refused(custom, servers):
+    assert dhcp.validate_config(dhcp.replace(CONFIG, dns6_custom=custom, dns6=servers))
