@@ -9,6 +9,7 @@ from freeboxmonitor.app.lang import lx, mx
 from freeboxmonitor.app.tasks import Tasks
 from freeboxmonitor.dlg.network import TableDialog
 from freeboxmonitor.tabs import device_info, device_list
+from freeboxmonitor.tabs.actions import ActionsTab
 from freeboxmonitor.tabs.common import find_row, selected_id
 from freeboxmonitor.tabs.dhcp import DhcpTab
 from freeboxmonitor.tabs.nat import NatTab
@@ -45,9 +46,12 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self.dhcp_tab, self.nat_tab = DhcpTab(self), NatTab(self)
         self.tabs.addTab(self.dhcp_tab, lx("DHCP"))
         self.tabs.addTab(self.nat_tab, lx("NAT/PAT"))
+        self.actions_tab = ActionsTab(self)
+        self.tabs.addTab(self.actions_tab, lx("Actions"))
         self.tabs.currentChanged.connect(self.load_tab)
         groups = [(lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info"}),
-                  (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route"}), ("", {})]
+                  (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route"}),
+                  ("", {self.actions_tab.objectName(): "zap"})]
         sidebar = LmSidebar(self.tabs, groups)
         central = QtWidgets.QWidget(self, objectName="centralWidget")
         hbox = QtWidgets.QHBoxLayout(central)

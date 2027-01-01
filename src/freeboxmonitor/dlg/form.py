@@ -5,6 +5,10 @@ from freeboxmonitor.app.lang import lx
 from freeboxmonitor.dlg.device import button_box
 
 
+class Password(str):
+    """A value typed masked."""
+
+
 class FormDialog(QtWidgets.QDialog):
     """fields: (label, value[, choices]). A bool gives a check box, choices a combo box."""
     def __init__(self, title, fields, check, parent=None, note=""):
@@ -26,6 +30,8 @@ class FormDialog(QtWidgets.QDialog):
             else:
                 widget = QtWidgets.QLineEdit(str(value))
                 widget.setMinimumWidth(280)
+                if isinstance(value, Password):
+                    widget.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
             self._widgets.append(widget)
             layout.addRow(lx(label), widget)
         self._error = QtWidgets.QLabel()

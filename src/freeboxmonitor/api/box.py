@@ -1,0 +1,105 @@
+"""Box wide settings: Wi-Fi, network options, screen and reboot."""
+import ipaddress
+
+DDNS_PROVIDERS = ["dyndns", "noip", "ovh"]
+
+
+def wifi_enabled(session):
+    return session.get("wifi/config/").get("enabled", False)
+
+
+def set_wifi(session, enabled):
+    session.put("wifi/config/", {"enabled": enabled})
+
+
+def wifi_network(session):
+    """(ids of the networks sharing the common settings, name, hidden)."""
+    shared = [b for b in session.get("wifi/bss/") or [] if b.get("use_shared_params")]
+    if not shared:
+        return [], "", False
+    params = shared[0].get("shared_bss_params", {})
+    return [b["id"] for b in shared], params.get("ssid", ""), params.get("hide_ssid", False)
+
+
+def validate_wifi(ssid, key):
+    if not 1 <= len(ssid.encode()) <= 32:
+        return "The network name must have 1 to 32 characters."
+    if key and not 8 <= len(key) <= 63:
+        return "The key must have 8 to 63 characters."
+    return ""
+
+
+def save_wifi_network(session, bss_ids, ssid, key, hidden):
+    config = {"ssid": ssid, "hide_ssid": hidden, **({"key": key} if key else {})}
+    for bss_id in bss_ids:
+        session.put(f"wifi/bss/{bss_id}", {"config": config})
+
+
+def schedule(session):
+    planning = session.get("wifi/planning/")
+    return planning.get("use_planning", False), planning.get("mapping", [])
+
+
+def save_schedule(session, enabled, mapping):
+    session.put("wifi/planning/", {"use_planning": enabled, "mapping": mapping})
+
+
+def guests(session):
+    return session.get("wifi/custom_key/") or []
+
+
+def add_guest(session, description, key, duration, max_use, access):
+    session.post("wifi/custom_key/", {"description": description, "key": key, "duration": duration,
+                                      "max_use_count": max_use, "access_type": access})
+
+
+def delete_guest(session, key_id):
+    session.delete(f"wifi/custom_key/{key_id}")
+
+
+def dmz(session):
+    d = session.get("fw/dmz/")
+    return d.get("enabled", False), d.get("ip", "")
+
+
+def validate_dmz(enabled, ip):
+    if not enabled and not ip:
+        return ""
+    try:
+        ipaddress.IPv4Address(ip)
+    except ValueError:
+        return "Invalid IP address."
+    return ""
+
+
+def set_dmz(session, enabled, ip):
+    session.put("fw/dmz/", {"enabled": enabled, "ip": ip})
+
+
+def ping_enabled(session):
+    return session.get("connection/config/").get("ping", False)
+
+
+def set_ping(session, enabled):
+    session.put("connection/config/", {"ping": enabled})
+
+
+def ddns(session, provider):
+    return session.get(f"connection/ddns/{provider}/")
+
+
+def save_ddns(session, provider, enabled, user, password, hostname):
+    body = {"enabled": enabled, "user": user, "hostname": hostname, **({"password": password} if password else {})}
+    session.put(f"connection/ddns/{provider}/", body)
+
+
+def lcd(session):
+    return session.get("lcd/config/")
+
+
+def set_lcd(session, brightness, hide_led, hide_key):
+    session.put("lcd/config/", {"brightness": brightness, "hide_status_led": hide_led, "hide_wifi_key": hide_key})
+
+
+def reboot(session):
+    session.post("system/reboot/", {})

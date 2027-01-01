@@ -1,7 +1,7 @@
 # FreeboxMonitor
 
 Interface de bureau pour la Freebox, reprise de [LiveboxMonitor](https://github.com/p-dor/LiveboxMonitor)
-(voir `LICENSE-LiveboxMonitor`). Disponible : liste des appareils, fiche appareil, DHCP et NAT/PAT.
+(voir `LICENSE-LiveboxMonitor`). Disponible : liste des appareils, fiche appareil, DHCP, NAT/PAT et actions (Wi-Fi, DMZ, DynDNS, ping, écran, redémarrage).
 
 ## Lancement
 

@@ -35,6 +35,7 @@ ICON_SIZE = 22
 
 # Buttons icon by Qt object name, modern style only
 BUTTON_ICONS = {
+    "enableWifi": "wifi",
     "editBinding": "pencil",
     "refresh": "refresh-cw",
     "refreshPat": "refresh-cw",
