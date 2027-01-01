@@ -16,6 +16,6 @@ jobs:
       - run: pip install . pytest pyinstaller
       - run: python -m pytest -q
       - run: pyinstaller --onefile --windowed --name FreeboxMonitor --paths src src/freeboxmonitor/__main__.py
-      - run: gh release create ${{ github.ref_name }} dist/FreeboxMonitor.exe LICENSE-LiveboxMonitor --generate-notes
+      - run: gh release create ${{ github.ref_name }} dist/FreeboxMonitor.exe LICENSE LICENSE-LiveboxMonitor --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

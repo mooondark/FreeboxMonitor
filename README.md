@@ -70,6 +70,10 @@ Les tests n'appellent jamais la box.
 | `src/freeboxmonitor/tabs`, `dlg` | Onglets et fenêtres |
 | `src/freeboxmonitor/app` | Thème, traductions et composants |
 
+## Licence
+
+FreeboxMonitor est distribué sous licence MIT (voir [`LICENSE`](LICENSE)).
+
 ## Crédits
 
 Le code d'interface de `app` et `dlg` est adapté de LiveboxMonitor, de Pierre Dor, sous licence MIT
