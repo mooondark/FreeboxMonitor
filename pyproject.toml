@@ -4,9 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freeboxmonitor"
-version = "0.1.0"
+dynamic = ["version"]
 requires-python = ">=3.12"
 dependencies = ["PyQt6", "requests", "pyqtgraph"]
+
+[tool.setuptools.dynamic]
+version = {attr = "freeboxmonitor.__version__"}
 
 [project.gui-scripts]
 freeboxmonitor = "freeboxmonitor.__main__:main"

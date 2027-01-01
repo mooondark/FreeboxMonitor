@@ -4,6 +4,7 @@ import time
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from freeboxmonitor import __version__
 from freeboxmonitor.api import devices as api, monitor
 from freeboxmonitor.app.LmConfig import LmConf
 from freeboxmonitor.app.LmIcons import LmIcon
@@ -47,7 +48,7 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self._task = CursorTask()
         self._refreshing = False
         self._after_refresh = []
-        self.setWindowTitle("Freebox Monitor")
+        self.setWindowTitle(f"Freebox Monitor {__version__}")
         self.setWindowIcon(QtGui.QIcon(LmIcon.AppIconPixmap))
         self.resize(1500, 800)
         self.statusBar()
