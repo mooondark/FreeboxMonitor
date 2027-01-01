@@ -69,7 +69,6 @@ Les tests n'appellent jamais la box.
 | `src/freeboxmonitor/api` | Appels à la Freebox et validation des saisies |
 | `src/freeboxmonitor/tabs`, `dlg` | Onglets et fenêtres |
 | `src/freeboxmonitor/app` | Thème, traductions et composants |
-| `docs/superpowers` | Conception et plans |
 
 ## Crédits
 
