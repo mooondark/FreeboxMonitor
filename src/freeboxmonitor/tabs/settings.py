@@ -24,13 +24,28 @@ class SettingsTab(QtWidgets.QWidget):
     @staticmethod
     def fill(table, rows):
         """rows: lists of cells, each a text or a ready item."""
+        text = lambda c: str(c) if isinstance(c, (str, int)) else c.text()
+        texts = [[text(c) for c in cells] for cells in rows]
+        if texts == getattr(table, "filled", None):
+            return      # Refilling would move what the user is reading
+        selected = [i.row() for i in table.selectionModel().selectedRows()]
+        previous = table.filled[selected[0]] if selected and getattr(table, "filled", None) else None
+        if previous:    # The shown order may differ from the filled one once sorted
+            previous = [table.item(selected[0], c).text() for c in range(table.columnCount())]
+        table.filled = texts
+        scroll, sortable = table.verticalScrollBar().value(), table.isSortingEnabled()
         table.setSortingEnabled(False)
         table.setRowCount(0)
         table.setRowCount(len(rows))
         for r, cells in enumerate(rows):
             for c, cell in enumerate(cells):
                 table.setItem(r, c, QtWidgets.QTableWidgetItem(str(cell)) if isinstance(cell, (str, int)) else cell)
-        table.setSortingEnabled(True)
+        table.setSortingEnabled(sortable)
+        for r in range(table.rowCount()):
+            if previous == [table.item(r, c).text() for c in range(table.columnCount())]:
+                table.selectRow(r)
+                break
+        table.verticalScrollBar().setValue(scroll)
 
     def button_bar(self, buttons):
         bar = QtWidgets.QHBoxLayout()

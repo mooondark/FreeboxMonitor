@@ -27,6 +27,8 @@ def draw(chart, data, bytes_rate):
     chart.clear()
     chart.getPlotItem().legend.clear()
     chart.setAxisItems({"left": BytesAxis("left") if bytes_rate else pg.AxisItem("left")})
+    chart.getPlotItem().updateGrid()                # A new axis comes without its grid
+    chart.enableAutoRange()                         # Forget an earlier zoom
     for name in ("left", "bottom"):
         axis = chart.getAxis(name)
         axis.setPen(LmTheme.color("muted"))

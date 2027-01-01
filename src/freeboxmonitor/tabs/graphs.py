@@ -34,13 +34,20 @@ class GraphTab(SettingsTab):
         box.addLayout(self.button_bar((("Refresh", "refresh", self.load), ("Export...", "export", self.export_click))))
         self.decorate()
 
-    def read(self):
-        db = self.source.currentData()
-        return db, monitor.history(self.window_.session, db, self.period.currentData())
+    def choice(self):
+        return self.source.currentData(), self.period.currentData()
+
+    def load(self):
+        db, seconds = choice = self.choice()        # Read here, not from the worker thread
+        self.points = []
+        self.plot.clear()
+        self.plot.getPlotItem().legend.clear()
+        self.window_.tasks.run(lambda: (choice, monitor.history(self.window_.session, db, seconds)),
+                               self.show_data, self.window_.show_error)
 
     def show_data(self, data):
-        db, points = data
-        if db != self.source.currentData():
+        (db, seconds), points = data
+        if (db, seconds) != self.choice():
             return      # Answer to a previous choice
         self.points = points
         chart.draw(self.plot, monitor.series(db, points), bytes_rate=db != "temp")

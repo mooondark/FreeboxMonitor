@@ -149,8 +149,9 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
 
     def show_devices(self, devices):
         self.devices = devices
-        events = monitor.diff(self._previous, devices, time.time())
-        self._previous = {d.id: d for d in devices}
+        events = monitor.diff(self._previous or None, devices, time.time())
+        # Never forgotten: a device missing from one reading must not come back as a new one
+        self._previous = {**(self._previous or {}), **{d.id: d for d in devices}}
         self.events.extendleft(events)
         if events:
             self.events_tab.show_events()

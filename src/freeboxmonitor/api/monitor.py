@@ -23,12 +23,17 @@ def diff(old, devices, now):
             kind, detail = "New device", d.link
         elif d.active != before.active:
             kind, detail = ("Connected", d.link) if d.active else ("Disconnected", before.link)
-        elif d.active and d.link and before.link and d.link != before.link:
+        elif d.active and d.link and before.link and d.link != before.link and not _same_link(before.link, d.link):
             kind, detail = "Link changed", f"{before.link} → {d.link}"
         else:
             continue
         events.append(Event(now, d.id, d.name or d.mac, kind, detail))
     return events
+
+
+def _same_link(a, b):
+    """The port of a wired device is not always known: "Box" and "Box · port 2" are the same link."""
+    return a.startswith(f"{b} · port ") or b.startswith(f"{a} · port ")
 
 
 def new_devices(devices, now, days=7):

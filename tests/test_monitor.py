@@ -57,3 +57,9 @@ def test_missing_fibre_information_is_not_an_error():
                 raise RuntimeError("no fibre")
             return {"state": "up"}
     assert monitor.internet(Box()) == ({"state": "up"}, {})
+
+
+def test_generic_box_label_is_not_a_link_change():
+    old = {"a": device("a", link="Box · port 2")}
+    assert monitor.diff(old, [device("a", link="Box")], NOW) == []
+    assert monitor.diff({"a": device("a", link="Box")}, [device("a", link="Box · port 2")], NOW) == []

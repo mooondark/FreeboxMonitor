@@ -5,6 +5,7 @@ import time
 from PyQt6 import QtCore, QtWidgets
 
 from freeboxmonitor.api import box, monitor
+from freeboxmonitor.api.session import FreeboxError
 from freeboxmonitor.app import LmTools
 from freeboxmonitor.app.lang import lx
 from freeboxmonitor.tabs import chart
@@ -18,6 +19,7 @@ RELOAD_MS = 60_000
 class DashboardTab(SettingsTab):
     def __init__(self, window):
         super().__init__(window, TAB_NAME)
+        self._loading = False
         layout = QtWidgets.QVBoxLayout(self)
 
         tiles = QtWidgets.QHBoxLayout()
@@ -37,8 +39,8 @@ class DashboardTab(SettingsTab):
         self.chart = chart.new_chart()
         layout.addWidget(self.chart, 2)
 
-        self.top = self.make_table([("Name", 160), ("Rx", 90), ("Tx", 90)], sortable=False)
-        self.events = self.make_table([("Time", 80), ("Name", 160), ("Event", 120)], sortable=False)
+        self.top = self.make_table([("Name", 130), ("Rx", 75), ("Tx", 75)], sortable=False)
+        self.events = self.make_table([("Time", 65), ("Name", 115), ("Event", 100)], sortable=False)
         self.new = self.make_table([("Name", 160), ("First connection", 140)], sortable=False)
         self.versions = self.make_table([("Name", 160), ("Firmware", 90)], sortable=False)
         tables = QtWidgets.QGridLayout()
@@ -54,6 +56,16 @@ class DashboardTab(SettingsTab):
         self._timer.timeout.connect(lambda: self.isVisible() and self.load())
         self._timer.start()
 
+    def load(self):
+        if self._loading:
+            return      # The box is slow: do not pile up reads in front of the device refresh
+        self._loading = True
+        self.window_.tasks.run(self.read, self.show_data, self.load_failed)
+
+    def load_failed(self, error):
+        self._loading = False
+        self.window_.show_status(str(error))
+
     def read(self):
         session = self.window_.session
         midnight = datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp()
@@ -66,9 +78,12 @@ class DashboardTab(SettingsTab):
                 data[name] = read()
             except Exception as e:      # One part failing leaves its tile at "?", the others are shown
                 LmTools.error(e)
+                if isinstance(e, FreeboxError) and e.code == "unreachable":
+                    break       # Each further read would wait for its own timeout
         return data
 
     def show_data(self, data):
+        self._loading = False
         for key in ("internet", "fibre", "calls", "wifi"):
             self.tiles[key].setText("?")
         if "internet" in data:

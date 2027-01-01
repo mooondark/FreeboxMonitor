@@ -2,6 +2,7 @@ import pytest
 from PyQt6 import QtWidgets
 
 from freeboxmonitor.api.devices import Device
+from freeboxmonitor.api.session import FreeboxError
 from freeboxmonitor.main_window import MainWindow
 from test_ui import Inline, app  # noqa: F401 (app is a fixture)
 
@@ -74,3 +75,60 @@ def test_freebox_infos_are_listed(window):
     window.tabs.setCurrentWidget(window.boxinfo_tab)
     values = cells(window.boxinfo_tab.table)
     assert "Freebox v9" in values and "192.168.1.254" in values and "7.02 dBm" in values
+
+
+def nas(**extra):
+    return Device(id="a", mac="a", name="nas", active=True, **extra)
+
+
+def test_a_device_missing_from_one_reading_is_not_new_again(window):
+    for reading in ([], [nas()], [], [nas()]):
+        window.show_devices(reading)
+    assert list(window.events) == []
+
+
+def test_unreachable_box_is_asked_only_once_by_the_dashboard(window):
+    calls = []
+
+    def get(path):
+        calls.append(path)
+        raise FreeboxError("unreachable", "down")
+    window.session.get, window.session.post = get, lambda *a: get("rrd/")
+    window.dashboard_tab.load()
+    assert len(calls) == 1
+
+
+def test_dashboard_does_not_queue_a_second_load(window):
+    jobs = []
+    window.tasks.run = lambda *a: jobs.append(a)
+    window.dashboard_tab.load()
+    window.dashboard_tab.load()
+    assert len(jobs) == 1
+
+
+def test_failed_history_read_leaves_no_old_curves(window):
+    graphs = window.graphs_tab
+    window.tabs.setCurrentWidget(graphs)
+    window.session.post = lambda *a: (_ for _ in ()).throw(FreeboxError("x", "no"))
+    graphs.source.setCurrentIndex(1)
+    assert graphs.points == [] and graphs.plot.listDataItems() == [] and window.errors
+
+
+def test_drawing_again_restores_the_time_range_and_keeps_the_grid(window):
+    graphs = window.graphs_tab
+    window.tabs.setCurrentWidget(graphs)
+    graphs.plot.setXRange(0, 10)
+    graphs.load()
+    assert graphs.plot.getViewBox().autoRangeEnabled()[0]
+    assert graphs.plot.getAxis("left").grid
+
+
+def test_refreshed_table_keeps_the_selection_and_stays_unsorted(window):
+    tab = window.dashboard_tab
+    devices = [Device(id=str(i), mac=str(i), name=f"d{i}", active=True, first_seen=2_000_000_000 - i) for i in range(3)]
+    window.devices = devices
+    tab.update_devices()
+    tab.new.selectRow(1)
+    window.devices = devices + [Device(id="9", mac="9", name="d9", active=True, first_seen=2_000_000_100)]
+    tab.update_devices()
+    assert window.selected_id(tab.new) == "1" and not tab.new.isSortingEnabled()
