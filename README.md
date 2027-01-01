@@ -15,7 +15,7 @@ l'[API Freebox OS](https://dev.freebox.fr/sdk/os/). Son interface reprend celle 
 | Graphes | Débit Internet, températures, ports du switch, de 1 heure à 30 jours (export CSV) |
 | Événements | Connexions, déconnexions et nouveaux appareils, tant que l'application est ouverte |
 | Infos Freebox | Modèle, firmware, capteurs, ligne, fibre, réseau local |
-| Carte, Répéteurs | Appareils par port ou bande Wi-Fi ; état des répéteurs |
+| Carte, Répéteurs | Carte graphique des appareils actifs (ports, bandes Wi-Fi, switchs déduits) ; état des répéteurs |
 | Téléphone | Journal des appels, contacts (import et export CSV), sonnerie |
 | DHCP | Serveur, DNS IPv4 et IPv6, baux statiques |
 | NAT/PAT | Redirections de ports (import et export CSV) |

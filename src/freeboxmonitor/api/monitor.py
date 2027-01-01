@@ -92,17 +92,6 @@ def versions(session):
     return result + [(r.get("name", "Repeater"), r.get("firmware_version", "?")) for r in session.get("repeater/") or []]
 
 
-def topology(devices):
-    """{access point: {port or band: [devices]}} of the active devices."""
-    tree = {}
-    for d in sorted((d for d in devices if d.active), key=lambda d: (d.link, (d.name or d.mac).lower())):
-        access_point, _, link = d.link.partition(" · ")
-        if access_point.startswith("Port "):    # A port of the box is named alone
-            access_point, link = "Box", access_point
-        tree.setdefault(access_point or "Box", {}).setdefault(link or "Unknown link", []).append(d)
-    return tree
-
-
 def smooth(values, width):
     """Centred moving average; the window shrinks at both ends so the curve is not shifted."""
     half = width // 2

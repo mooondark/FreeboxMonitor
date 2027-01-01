@@ -69,16 +69,6 @@ def test_csv_round_trip_and_bad_lines():
         phone.from_csv("nom\nAna\n")
 
 
-def test_map_groups_by_access_point_then_link():
-    devices = [Device(id="a", mac="a", name="a", active=True, link="Port 2"),
-               Device(id="b", mac="b", name="b", active=True, link="Salon · Wi-Fi 5G"),
-               Device(id="c", mac="c", name="c", active=True, link="Box"),
-               Device(id="d", mac="d", name="d", active=False, link="")]
-    tree = monitor.topology(devices)
-    assert {ap: {k: [d.id for d in v] for k, v in links.items()} for ap, links in tree.items()} == {
-        "Box": {"Port 2": ["a"], "Unknown link": ["c"]}, "Salon": {"Wi-Fi 5G": ["b"]}}
-
-
 def test_csv_keeps_leading_zero_and_plus_in_a_spreadsheet_and_defuses_formulas():
     contact = phone.Contact(1, "=1+1", numbers=[{"id": 1, "type": "mobile", "number": "0600"},
                                                 {"id": 2, "type": "fixed", "number": "+33 1"}])

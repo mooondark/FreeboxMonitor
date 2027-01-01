@@ -102,24 +102,12 @@ def test_export_writes_the_contacts(window, tmp_path, monkeypatch):
     assert "0600" in path.read_text(encoding="utf-8-sig")
 
 
-def leaves(item):
-    if not item.childCount():
-        return [item.text(0)]
-    return [x for i in range(item.childCount()) for x in leaves(item.child(i))]
-
-
-def test_map_and_repeater_follow_the_devices(window):
+def test_repeater_tab_follows_the_devices(window):
     window.show_devices([Device(id="a", mac="a", name="tv", active=True, link="Salon · Wi-Fi 5G"),
                          Device(id="b", mac="b", name="nas", active=True, link="Port 2")])
-    tree = window.map_tab.tree
-    assert sorted(x for i in range(tree.topLevelItemCount()) for x in leaves(tree.topLevelItem(i))) == ["nas", "tv"]
     window.tabs.setCurrentWidget(window.repeater_tab)
     table = window.repeater_tab.devices
     assert [table.item(r, 1).text() for r in range(table.rowCount())] == ["tv"]
-    tree.expandAll()
-    leaf = tree.topLevelItem(0).child(0).child(0)
-    window.map_tab.open_item(leaf)
-    assert window.tabs.currentWidget() is window.info_tab
 
 
 @pytest.mark.parametrize("ip,shown", [({}, ""), ({"v4": "192.168.1.9", "v6": ["fe80::1"]}, "192.168.1.9"),
@@ -158,15 +146,6 @@ def test_null_in_a_call_does_not_crash(window):
     window.phone_tab.show_data(([{"id": 1, "type": None, "datetime": None, "name": None, "number": None,
                                   "duration": None}], []))
     assert window.phone_tab.calls.rowCount() == 1
-
-
-def test_map_keeps_the_selected_device_when_another_one_arrives(window):
-    nas = Device(id="b", mac="b", name="nas", active=True, link="Port 2")
-    window.show_devices([nas])
-    tree = window.map_tab.tree
-    tree.setCurrentItem(tree.topLevelItem(0).child(0).child(0))
-    window.show_devices([nas, Device(id="a", mac="a", name="aaa", active=True, link="Port 2")])
-    assert tree.currentItem().text(0) == "nas"
 
 
 @pytest.mark.parametrize("ringing,path", [(False, "phone/fxs_ring_start/"), (True, "phone/fxs_ring_stop/")])

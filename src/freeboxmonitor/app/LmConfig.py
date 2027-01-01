@@ -21,12 +21,18 @@ class LmConf:
     ListLineHeight = 30
     ListHeaderHeight = 25
     SidebarCollapsed = False
+    MapPositions = {}       # Node id: [parent id, x, y] relative to the parent
 
     @staticmethod
     def load():
         try:
             with open(CONFIG_FILE, encoding="utf-8") as f:
-                LmConf.SidebarCollapsed = bool(json.load(f).get("SidebarCollapsed", False))
+                data = json.load(f)
+            LmConf.SidebarCollapsed = bool(data.get("SidebarCollapsed", False))
+            positions = data.get("MapPositions")
+            if isinstance(positions, dict):     # The file can be edited by hand
+                LmConf.MapPositions = {i: p for i, p in positions.items() if isinstance(p, list) and len(p) == 3
+                                       and all(isinstance(v, (int, float)) for v in p[1:])}
         except (OSError, ValueError, AttributeError):
             pass    # Only cosmetic settings: defaults apply
 
@@ -34,7 +40,7 @@ class LmConf:
     def save():
         os.makedirs(CONFIG_DIR, exist_ok=True)
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed}, f)
+            json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed, "MapPositions": LmConf.MapPositions}, f)
 
 
 _qt_translator = None

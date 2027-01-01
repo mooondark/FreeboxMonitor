@@ -27,6 +27,7 @@ class Device:
     ipv6_list: list = field(default_factory=list)   # (address, active, reachable)
     ipv6_local: str = ""    # Last used link-local address
     link: str = ""
+    repeater: str = ""      # Name of the repeater this device is
     wifi: bool = False
     signal: int = None
     rx: int = None          # Counters are seen from the device: rx is what it receives
@@ -44,7 +45,7 @@ def parse_host(h, reserved_macs=(), repeaters=None):
     mac = h.get("l2ident", {}).get("id", "").upper()
     d = Device(id=h["id"], mac=mac, name=h.get("primary_name", ""), type=h.get("host_type") or "other",
                vendor=h.get("vendor_name", ""), active=h.get("active", False), reachable=h.get("reachable", False),
-               reserved=mac in reserved_macs, first_seen=h.get("first_activity"),
+               reserved=mac in reserved_macs, repeater=(repeaters or {}).get(mac, ""), first_seen=h.get("first_activity"),
                last_seen=h.get("last_time_reachable"), domain=h.get("domain_name") or h.get("local_domain", ""),
                names=[(n.get("name", ""), n.get("source", "")) for n in h.get("names", [])])
 

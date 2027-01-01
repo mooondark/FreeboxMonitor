@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## À paraître
+
+- Carte graphique du réseau, reprise de LiveboxMonitor, à la place de la liste : ports, bandes Wi-Fi, répéteurs,
+  switchs déduits, nœuds déplaçables. Seuls les appareils actifs y figurent.
+
 ## 1.02 - 2027-01-01
 
 - Les ports de la box s'affichent « Port X », sans le préfixe « Box ».
