@@ -1,7 +1,10 @@
 """Main window: sidebar, tabs and periodic refresh."""
+import collections
+import time
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from freeboxmonitor.api import devices as api
+from freeboxmonitor.api import devices as api, monitor
 from freeboxmonitor.app.LmConfig import LmConf
 from freeboxmonitor.app.LmIcons import LmIcon
 from freeboxmonitor.app.LmSidebar import LmSidebar, LmPageHeader, LmTabWidget
@@ -10,6 +13,10 @@ from freeboxmonitor.app.tasks import Tasks
 from freeboxmonitor.dlg.network import TableDialog
 from freeboxmonitor.tabs import device_info, device_list
 from freeboxmonitor.tabs.actions import ActionsTab
+from freeboxmonitor.tabs.boxinfo import BoxInfoTab
+from freeboxmonitor.tabs.dashboard import DashboardTab
+from freeboxmonitor.tabs.events import EventsTab
+from freeboxmonitor.tabs.graphs import GraphTab
 from freeboxmonitor.tabs.common import find_row, selected_id
 from freeboxmonitor.tabs.dhcp import DhcpTab
 from freeboxmonitor.tabs.nat import NatTab
@@ -31,6 +38,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         super().__init__()
         self.session = session
         self.devices = []
+        self.events = collections.deque(maxlen=1000)    # Newest first
+        self._previous = None
         self.tasks = Tasks(self)
         self._task = CursorTask()
         self._refreshing = False
@@ -41,15 +50,25 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self.statusBar()
 
         self.tabs = LmTabWidget(self, objectName="tabWidget")
+        self.dashboard_tab = DashboardTab(self)
+        self.tabs.addTab(self.dashboard_tab, lx("Dashboard"))
         self.create_device_list_tab()
         self.create_device_info_tab()
+        self.graphs_tab, self.events_tab, self.boxinfo_tab = GraphTab(self), EventsTab(self), BoxInfoTab(self)
+        self.tabs.addTab(self.graphs_tab, lx("Graph"))
+        self.tabs.addTab(self.events_tab, lx("Events"))
+        self.tabs.addTab(self.boxinfo_tab, lx("Freebox Infos"))
         self.dhcp_tab, self.nat_tab = DhcpTab(self), NatTab(self)
         self.tabs.addTab(self.dhcp_tab, lx("DHCP"))
         self.tabs.addTab(self.nat_tab, lx("NAT/PAT"))
         self.actions_tab = ActionsTab(self)
         self.tabs.addTab(self.actions_tab, lx("Actions"))
         self.tabs.currentChanged.connect(self.load_tab)
-        groups = [(lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info"}),
+        groups = [("", {self.dashboard_tab.objectName(): "layout-dashboard"}),
+                  (lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info",
+                                      self.graphs_tab.objectName(): "chart-line",
+                                      self.events_tab.objectName(): "bell",
+                                      self.boxinfo_tab.objectName(): "gauge"}),
                   (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route"}),
                   ("", {self.actions_tab.objectName(): "zap"})]
         sidebar = LmSidebar(self.tabs, groups)
@@ -79,6 +98,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
     def connect_box(self):
         self.show_status(lx("Loading..."))
         self.refresh()
+        if self.session.has_token():
+            self.load_tab(None)
 
     def register(self):
         def done(_):
@@ -128,6 +149,12 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
 
     def show_devices(self, devices):
         self.devices = devices
+        events = monitor.diff(self._previous, devices, time.time())
+        self._previous = {d.id: d for d in devices}
+        self.events.extendleft(events)
+        if events:
+            self.events_tab.show_events()
+        self.dashboard_tab.update_devices()
         self.update_device_list()
         self.update_info_list()
         self.update_info_buttons()
@@ -153,7 +180,9 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         return selected_id(table)
 
     def open_device_info(self, *_):
-        device_id = selected_id(self.device_list)
+        self.show_device_info(selected_id(self.device_list))
+
+    def show_device_info(self, device_id):
         if device_id:
             self.info_devices.selectRow(find_row(self.info_devices, device_id))
             self.show_device()      # No selection signal when it was already selected
