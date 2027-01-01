@@ -27,8 +27,8 @@ class DhcpTab(SettingsTab):
     def __init__(self, window):
         super().__init__(window, TAB_NAME)
         self.config, self.leases = None, []
-        self.static = self.make_table([("Name", 220), ("MAC", 150), ("IP", 130), ("Comment", 200)])
-        self.dynamic = self.make_table([("Name", 220), ("MAC", 150), ("IP", 130), ("Time left", 110), ("Static", 70)])
+        self.static = self.make_table([("Name", 160), ("MAC", 130), ("IP", 105), ("Comment", 120)])
+        self.dynamic = self.make_table([("Name", 140), ("MAC", 130), ("IP", 105), ("Time left", 105), ("Static", 60)])
         self.server = self.make_table([("Attribute", 200), ("Value", 250)], sortable=False)
 
         grid = QtWidgets.QGridLayout(self)
@@ -43,6 +43,7 @@ class DhcpTab(SettingsTab):
                                         ("Edit...", "editBinding", self.edit_click),
                                         ("Delete", "delBinding", self.delete_click),
                                         ("DHCP Setup...", "dhcpSetup", self.setup_click))), 4, 0, 1, 2)
+        self.decorate()
 
     def read(self):
         return api.read(self.window_.session)

@@ -11,7 +11,7 @@ TAB_NAME = "natPatTab"
 
 
 def _number(text):
-    return int(text) if text.isdigit() else 0
+    return int(text) if text.isdecimal() else 0
 
 
 class NatTab(SettingsTab):
@@ -28,6 +28,7 @@ class NatTab(SettingsTab):
             ("Add...", "addPat", self.add_click), ("Edit...", "editPat", self.edit_click),
             ("Delete", "deletePat", self.delete_click), ("Export...", "exportPat", self.export_click),
             ("Import...", "importPat", self.import_click))))
+        self.decorate()
 
     def read(self):
         return api.read(self.window_.session)
@@ -50,7 +51,7 @@ class NatTab(SettingsTab):
                                src_ip=v[6], comment=v[7])
         values = self.form(title, [
             ("Enabled", rule.enabled), ("Protocol", rule.proto.upper(), ["TCP", "UDP"]),
-            ("External port", rule.wan_start or ""), ("Range end", rule.wan_end or ""),
+            ("External port", rule.wan_start or ""), ("Range end", rule.wan_end if rule.wan_end != rule.wan_start else ""),
             ("Internal IP", rule.lan_ip), ("Internal port", rule.lan_port or ""),
             ("Source IP", rule.src_ip), ("Comment", rule.comment)], lambda v: api.validate(build(v)))
         if values:
@@ -102,6 +103,10 @@ class NatTab(SettingsTab):
             return
         if rules and self.window_.ask(mx("Add {} redirections?").format(len(rules))):
             def work():
-                for rule in rules:
-                    api.save(self.window_.session, rule)
+                for added, rule in enumerate(rules):
+                    try:
+                        api.save(self.window_.session, rule)
+                    except Exception as e:
+                        raise RuntimeError(mx("{}/{} redirections added, stopped at {}: {}").format(
+                            added, len(rules), self.describe(rule), e)) from e
             self.write(work)

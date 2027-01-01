@@ -117,3 +117,49 @@ def test_refused_write_shows_the_box_message_and_rereads(window):
     window.session.delete = refuse
     window.nat_tab.delete_click()
     assert window.errors == ["gone"] and window.nat_tab.table.rowCount() == 1
+
+
+def test_editing_the_port_of_a_single_port_rule_does_not_open_a_range(window, monkeypatch):
+    window.tabs.setCurrentWidget(window.nat_tab)
+    window.nat_tab.table.selectRow(0)
+
+    def change_port(dialog):
+        values = dialog.values()
+        values[2] = "81"
+        dialog.set_values(values)
+        dialog.accept()
+        return dialog.result()
+    monkeypatch.setattr(FormDialog, "exec", change_port)
+    window.nat_tab.edit_click()
+    body = window.session.writes[0][2]
+    assert (body["wan_port_start"], body["wan_port_end"]) == (81, 81)
+
+
+def test_superscript_digit_in_a_port_is_refused_not_raised(window, monkeypatch):
+    window.tabs.setCurrentWidget(window.nat_tab)
+    fill_form(monkeypatch, True, "TCP", "80²", "", "192.168.1.20", "80", "", "")
+    window.nat_tab.add_click()
+    assert window.session.writes == []
+
+
+def test_partial_import_tells_how_far_it_went(window, tmp_path, monkeypatch):
+    path = tmp_path / "rules.csv"
+    header = "enabled;proto;wan_start;wan_end;lan_ip;lan_port;src_ip;comment\n"
+    path.write_text(header + "".join(f"True;tcp;{p};{p};192.168.1.20;{p};;\n" for p in (1, 2, 3)))
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+
+    def post(url, body):
+        if body["wan_port_start"] == 2:
+            raise FreeboxError("inval", "busy")
+        window.session.writes.append(("post", url, body))
+    window.tabs.setCurrentWidget(window.nat_tab)
+    window.session.post = post
+    window.nat_tab.import_click()
+    assert len(window.session.writes) == 1
+    assert "1/3" in window.errors[0] and "busy" in window.errors[0]
+
+
+@pytest.mark.parametrize("tab", ["dhcp_tab", "nat_tab"])
+def test_buttons_have_icons(window, tab):
+    buttons = getattr(window, tab).findChildren(QtWidgets.QPushButton)
+    assert buttons and all(not b.icon().isNull() for b in buttons)

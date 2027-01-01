@@ -39,8 +39,10 @@ class SettingsTab(QtWidgets.QWidget):
             button = QtWidgets.QPushButton(lx(label), objectName=name)
             button.clicked.connect(lambda _, a=action: a())
             bar.addWidget(button)
-        LmConfig.set_tooltips(self, self.objectName())
         return bar
+
+    def decorate(self):
+        LmConfig.set_tooltips(self, self.objectName())
 
     def form(self, title, fields, check, note=""):
         """Values entered by the user, None if cancelled."""

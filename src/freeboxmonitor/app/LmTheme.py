@@ -35,6 +35,7 @@ ICON_SIZE = 22
 
 # Buttons icon by Qt object name, modern style only
 BUTTON_ICONS = {
+    "editBinding": "pencil",
     "refresh": "refresh-cw",
     "refreshPat": "refresh-cw",
     "refreshPtf": "refresh-cw",
@@ -147,7 +148,7 @@ BUTTON_ICONS = {
 }
 
 # Main action of tabs, by tooltips key & Qt object name, modern style only
-PRIMARY_BUTTONS = [("dashboard", "refresh"), ("map", "refresh"), ("dlist", "refresh"), ("dinfo", "refresh"), ("dhcp", "refreshBinding"), ("natpat", "refreshPat"),
+PRIMARY_BUTTONS = [("dashboard", "refresh"), ("map", "refresh"), ("dlist", "refresh"), ("dinfo", "refresh"), ("dhcpTab", "refresh"), ("natPatTab", "refreshPat"),
                    ("firewall", "refreshFwl"), ("phone", "refreshCall"), ("graph", "apply")]
 
 # Buttons with strong consequences by Qt object name, modern style only

@@ -90,6 +90,7 @@ FR = {
     'This device already has a static lease.': 'Cet appareil a déjà un bail statique.',
     'Invalid protocol.': 'Protocole invalide.',
     'Ports must be between 1 and 65535.': 'Les ports vont de 1 à 65535.',
+    "{}/{} redirections added, stopped at {}: {}": "{}/{} redirections ajoutées, arrêt à {} : {}",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 
