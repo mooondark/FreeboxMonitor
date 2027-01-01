@@ -15,27 +15,17 @@ def button_box(dialog):
 
 
 class NameDialog(QtWidgets.QDialog):
-    def __init__(self, local_name, box_name, parent=None):
+    def __init__(self, name, parent=None):
         super().__init__(parent)
         self.setWindowTitle(lx("Assign device name"))
-        grid = QtWidgets.QGridLayout(self)
-        self._rows = []
-        for row, (label, value, checked) in enumerate((("Local Name", local_name or box_name, True),
-                                                       ("Freebox Name", box_name, False))):
-            check = QtWidgets.QCheckBox(lx(label))
-            edit = QtWidgets.QLineEdit(value)
-            edit.setMinimumWidth(300)
-            check.setChecked(checked)
-            edit.setEnabled(checked)
-            check.toggled.connect(edit.setEnabled)
-            grid.addWidget(check, row, 0)
-            grid.addWidget(edit, row, 1)
-            self._rows.append((check, edit))
-        grid.addWidget(button_box(self), 2, 0, 1, 2)
+        self._edit = QtWidgets.QLineEdit(name)
+        self._edit.setMinimumWidth(300)
+        box = QtWidgets.QVBoxLayout(self)
+        box.addWidget(self._edit)
+        box.addWidget(button_box(self))
 
-    def result_names(self):
-        """(local, Freebox) names, None when unchanged. An empty local name removes it."""
-        return tuple(edit.text().strip() if check.isChecked() else None for check, edit in self._rows)
+    def name(self):
+        return self._edit.text().strip()
 
 
 class TypeDialog(QtWidgets.QDialog):

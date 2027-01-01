@@ -6,7 +6,7 @@ from freeboxmonitor.app import LmConfig, LmTools
 from freeboxmonitor.app.LmTableWidget import LmTableWidget
 from freeboxmonitor.app.lang import lx, mx
 from freeboxmonitor.dlg.device import NameDialog, TypeDialog
-from freeboxmonitor.tabs.common import item, name_item, selected_id, sync_rows
+from freeboxmonitor.tabs.common import item, selected_id, sync_rows
 
 TAB_NAME = "deviceInfoTab"
 
@@ -60,7 +60,7 @@ class DeviceInfoTab:
 
     def update_info_list(self):
         def fill(table, row, d):
-            table.setItem(row, 1, name_item(self.names.get(d.mac)))
+            table.setItem(row, 1, item(d.name))
             table.setItem(row, 2, item(d.mac))
         sync_rows(self.info_devices, self.devices, fill)
 
@@ -109,7 +109,7 @@ class DeviceInfoTab:
         self.info_attributes.setItem(row, 1, item(str(value)))
 
     def show_attributes(self, d):
-        for label, value in (("Local Name", self.names.get(d.mac)), ("Freebox Name", d.name), ("MAC", d.mac),
+        for label, value in (("Name", d.name), ("MAC", d.mac),
                              ("Type", lx(d.type)), ("Manufacturer", d.vendor), ("Active", yes_no(d.active)),
                              ("Reachable", yes_no(d.reachable)), ("First connection", LmTools.fmt_time(d.first_seen)),
                              ("Last seen", LmTools.fmt_time(d.last_seen)), ("Link", d.link),
@@ -137,14 +137,12 @@ class DeviceInfoTab:
 
     def assign_name_click(self):
         d = self.current_device()
-        dialog = NameDialog(self.names.get(d.mac), d.name, self)
+        dialog = NameDialog(d.name, self)
         if not dialog.exec():
             return
-        local, box_name = dialog.result_names()
-        if local is not None:
-            self.store_names([(d.mac, local)])
-        if box_name:
-            self.write(lambda: api.set_name(self.session, d.id, box_name))
+        name = dialog.name()
+        if name and name != d.name:
+            self.write(lambda: api.set_name(self.session, d.id, name))
 
     def assign_type_click(self):
         d = self.current_device()

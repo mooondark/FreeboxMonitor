@@ -12,8 +12,6 @@ Interface de bureau pour la Freebox, reprise de [LiveboxMonitor](https://github.
 L'application utilise le même jeton que FbxStat (`~/.fbxstat_token.json`). Dans Freebox OS, l'application
 FbxStat doit avoir les droits « Modification des réglages » et « Contrôle parental » (pour Bloquer).
 
-Noms locaux : `%APPDATA%\FreeboxMonitor\MacAddrTable.txt`, même format que LiveboxMonitor.
-
 ## Tests
 
     .venv\Scripts\pip install pytest

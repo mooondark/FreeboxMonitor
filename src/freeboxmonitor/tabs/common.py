@@ -1,10 +1,7 @@
 """Cells and device selection shared by the tabs."""
 from PyQt6 import QtCore, QtWidgets
 
-from freeboxmonitor.app import LmQtTools
-from freeboxmonitor.app.LmTheme import LmTheme
 from freeboxmonitor.app.LmTableWidget import NumericSortItem
-from freeboxmonitor.app.lang import lx
 
 
 def item(text, sort_value=None):
@@ -12,15 +9,6 @@ def item(text, sort_value=None):
         return QtWidgets.QTableWidgetItem(text)
     cell = NumericSortItem(text)
     cell.setData(QtCore.Qt.ItemDataRole.UserRole, sort_value)
-    return cell
-
-
-def name_item(local_name):
-    if local_name:
-        return item(local_name)
-    cell = item(lx("UNKNOWN"))
-    if LmTheme.Modern:
-        cell.setData(LmQtTools.ItemDataRole.BadgeRole, True)
     return cell
 
 

@@ -6,8 +6,8 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 from freeboxmonitor.app.LmTheme import LmTheme, STYLE_MODERN, SCHEME_SYSTEM
 from freeboxmonitor.app.LmIcons import LmIcon
-from freeboxmonitor.app.names import CONFIG_DIR
 
+CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~/.config"), "FreeboxMonitor")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.txt")
 LIST_STYLESHEET = ""
 LIST_HEADER_STYLESHEET = ""

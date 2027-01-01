@@ -24,15 +24,14 @@ class CursorTask:
 
 
 class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.DeviceInfoTab):
-    def __init__(self, session, names, start=True):
+    def __init__(self, session, start=True):
         super().__init__()
-        self.session, self.names = session, names
+        self.session = session
         self.devices = []
         self.tasks = Tasks(self)
         self._task = CursorTask()
         self._refreshing = False
         self._after_refresh = []
-        self._proposed_names = False
         self.setWindowTitle("Freebox Monitor")
         self.setWindowIcon(QtGui.QIcon(LmIcon.AppIconPixmap))
         self.resize(1500, 800)
@@ -57,8 +56,6 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self._timer = QtCore.QTimer(self, singleShot=True, interval=REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
         self._auto_refresh = start
-        self.names_warning = QtWidgets.QLabel(names.error)
-        self.statusBar().addPermanentWidget(self.names_warning)
         if start:
             QtCore.QTimer.singleShot(0, self.connect_box)
 
@@ -118,11 +115,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self.update_device_list()
         self.update_info_list()
         self.update_info_buttons()
-        if not self._proposed_names and devices:
-            self._proposed_names = True
+        if self.statusBar().currentMessage() == lx("Loading..."):
             self.statusBar().clearMessage()
-            if self._auto_refresh and not len(self.names) and not self.names.error:
-                self.assign_names_click()
 
     # Messages
     def show_status(self, message, timeout=10000):
@@ -149,31 +143,17 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
             self.show_device()      # No selection signal when it was already selected
         self.tabs.setCurrentWidget(self.info_tab)
 
-    def store_names(self, pairs):
-        try:
-            for mac, name in pairs:
-                self.names.set(mac, name)
-        except OSError as e:
-            self.show_error(e)
-        self.show_devices(self.devices)
-        self.show_device()
-
-    def assign_names_click(self):
-        unknown = [(d.mac, d.name) for d in self.devices if d.mac and d.name and not self.names.get(d.mac)]
-        if unknown and self.ask(mx("Give the Freebox name as local name to all unknown devices?")):
-            self.store_names(unknown)
-
     def show_ipv6(self):
         def display(status):
             prefixes = ", ".join(d["prefix"] for d in status.get("delegations", []) if d.get("prefix"))
             note = f"{lx('Delegated prefixes')} : {prefixes}" if status.get("ipv6_enabled") else lx("IPv6 disabled")
-            rows = [(self.names.get(d.mac) or d.name, d.mac, ", ".join(a for a, _, _ in d.ipv6_list))
+            rows = [(d.name, d.mac, ", ".join(a for a, _, _ in d.ipv6_list))
                     for d in self.devices if d.ipv6_list]
             TableDialog(self, lx("IPv6 Devices"), ["Name", "MAC", "IPv6 Address"], rows, note).exec()
         self.tasks.run(lambda: self.session.get("connection/ipv6/config/"), display, self.show_error)
 
     def show_dns(self):
-        rows = [(self.names.get(d.mac) or d.name, d.mac, d.ipv4, d.domain) for d in self.devices if d.domain]
+        rows = [(d.name, d.mac, d.ipv4, d.domain) for d in self.devices if d.domain]
         TableDialog(self, lx("Devices DNS"), ["Name", "MAC", "IP", "DNS Name"], rows).exec()
 
     def closeEvent(self, event):

@@ -7,7 +7,6 @@ from PyQt6 import QtWidgets
 
 from freeboxmonitor.api.session import FreeboxSession
 from freeboxmonitor.app import LmConfig, lang
-from freeboxmonitor.app.names import NameTable
 
 
 def main():
@@ -22,7 +21,7 @@ def main():
     LmConfig.LmConf.load()
     LmConfig.set_application_style()
     from freeboxmonitor.main_window import MainWindow
-    window = MainWindow(FreeboxSession(), NameTable())
+    window = MainWindow(FreeboxSession())
     window.show()
     return app.exec()
 

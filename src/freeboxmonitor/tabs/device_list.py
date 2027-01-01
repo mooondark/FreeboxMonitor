@@ -9,7 +9,7 @@ from freeboxmonitor.app.LmIcons import LmIcon
 from freeboxmonitor.app.LmTheme import LmTheme
 from freeboxmonitor.app.LmTableWidget import LmTableWidget, CenteredIconsDelegate
 from freeboxmonitor.app.lang import lx
-from freeboxmonitor.tabs.common import item, name_item, sync_rows
+from freeboxmonitor.tabs.common import item, sync_rows
 
 TAB_NAME = "deviceListTab"
 
@@ -27,16 +27,15 @@ class Col(IntEnum):
     Key = 0
     Type = 1
     Name = 2
-    FbxName = 3
-    MAC = 4
-    IP = 5
-    Link = 6
-    Active = 7
-    Wifi = 8
-    Rx = 9
-    Tx = 10
-    RxRate = 11
-    TxRate = 12
+    MAC = 3
+    IP = 4
+    Link = 5
+    Active = 6
+    Wifi = 7
+    Rx = 8
+    Tx = 9
+    RxRate = 10
+    TxRate = 11
 
 
 def wifi_level(signal):
@@ -56,12 +55,12 @@ class DeviceListTab:
         tab = QtWidgets.QWidget(objectName=TAB_NAME)
         table = self.device_list = LmTableWidget(objectName="deviceList")
         table.set_columns({Col.Key: ["Key", 0, None], Col.Type: [lx("T"), 48, None],
-                           Col.Name: [lx("Name"), 300, None], Col.FbxName: [lx("Freebox Name"), 300, None],
+                           Col.Name: [lx("Name"), 400, None],
                            Col.MAC: [lx("MAC"), 140, None], Col.IP: [lx("IP"), 125, None],
                            Col.Link: [lx("Link"), 160, None], Col.Active: [lx("A"), 34, None],
                            Col.Wifi: [lx("Wifi"), 70, None], Col.Rx: [lx("Rx"), 80, None], Col.Tx: [lx("Tx"), 80, None],
                            Col.RxRate: [lx("RxRate"), 90, None], Col.TxRate: [lx("TxRate"), 90, None]})
-        table.set_header_resize([Col.Name, Col.FbxName, Col.Link])
+        table.set_header_resize([Col.Name, Col.Link])
         table.set_standard_setup(self)
         table.setItemDelegate(CenteredIconsDelegate(self, [Col.Type, Col.Active, Col.Wifi], Col.Active))
         table.sortItems(Col.Active, QtCore.Qt.SortOrder.DescendingOrder)
@@ -70,7 +69,6 @@ class DeviceListTab:
         buttons = QtWidgets.QHBoxLayout()
         buttons.setSpacing(30)
         for label, name, action in (("Refresh", "refresh", self.refresh),
-                                    ("Assign Names...", "assignNames", self.assign_names_click),
                                     ("Device Infos", "deviceInfo", self.open_device_info),
                                     ("IPv6...", "ipv6", self.show_ipv6), ("DNS...", "dns", self.show_dns)):
             button = QtWidgets.QPushButton(lx(label), objectName=name)
@@ -87,8 +85,7 @@ class DeviceListTab:
         type_key = TYPE_ICONS.get(d.type, "Unknown")
         cells = {
             Col.Type: icon_item(LmTheme.device_pixmap(type_key), d.type, lx(d.type)),
-            Col.Name: name_item(self.names.get(d.mac)),
-            Col.FbxName: item(d.name),
+            Col.Name: item(d.name),
             Col.MAC: item(d.mac),
             Col.Link: item(d.link),
             Col.Active: icon_item(LmIcon.ActivePixmap if d.active else LmIcon.InactivePixmap, int(d.active), d.active),
