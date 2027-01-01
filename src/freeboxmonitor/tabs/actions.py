@@ -4,6 +4,7 @@ from PyQt6 import QtWidgets
 from freeboxmonitor.api import box as api
 from freeboxmonitor.app import LmConfig
 from freeboxmonitor.app.lang import lx, mx
+from freeboxmonitor.dlg.ddns import PROVIDERS, DdnsDialog
 from freeboxmonitor.dlg.form import Password, Raw
 from freeboxmonitor.dlg.guests import GuestDialog
 from freeboxmonitor.dlg.schedule import ScheduleDialog
@@ -136,19 +137,23 @@ class ActionsTab(SettingsTab):
         self.read_then(api.dmz, edit)
 
     def ddns_click(self):
-        choice = self.form("DynDNS...", [("Provider", api.DDNS_PROVIDERS[0], api.DDNS_PROVIDERS)], lambda v: "")
-        if not choice:
-            return
-        provider = choice[0]
-
         def edit(current):
-            values = self.form("DynDNS...", [
-                ("Enabled", current.get("enabled", False)), ("User", current.get("user", "")),
-                ("Password (empty: unchanged)", Password()), ("Host name", current.get("hostname", ""))],
-                lambda v: "" if not v[0] or (v[1] and v[3]) else "Enter the user and the host name.")
-            if values and self.confirm("Change the DynDNS settings?"):
-                self.send(lambda s: api.save_ddns(s, provider, *values))
-        self.read_then(lambda s: api.ddns(s, provider), edit)
+            dialog = DdnsDialog(current, self)
+            if not dialog.exec():
+                return
+            changes = dialog.changes()
+            names = ", ".join(PROVIDERS[p] for p in changes)
+            if changes and self.confirm("Change the DynDNS settings ({})?", names):
+                self.send(lambda s: self.save_ddns(s, changes))
+        self.read_then(lambda s: {p: api.ddns(s, p) for p in api.DDNS_PROVIDERS}, edit)
+
+    @staticmethod
+    def save_ddns(session, changes):
+        for provider, values in changes.items():
+            try:
+                api.save_ddns(session, provider, *values)
+            except Exception as e:
+                raise RuntimeError(f"{PROVIDERS[provider]} : {e}") from e
 
     def ping_click(self):
         def ask(enabled):

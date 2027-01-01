@@ -1,6 +1,7 @@
 import pytest
 from PyQt6 import QtWidgets
 
+from freeboxmonitor.dlg.ddns import DdnsDialog
 from freeboxmonitor.dlg.form import FormDialog
 from freeboxmonitor.dlg.schedule import ScheduleDialog
 from freeboxmonitor.main_window import MainWindow
@@ -106,3 +107,47 @@ def test_confirmation_defaults_to_no(app, monkeypatch):
                         lambda *a: seen.append(a) or QtWidgets.QMessageBox.StandardButton.No)
     assert MainWindow(Box(), start=False).ask("?") is False
     assert seen[0][-1] == QtWidgets.QMessageBox.StandardButton.No
+
+
+DDNS = {f"connection/ddns/{p}/": {"enabled": False, "user": "", "hostname": ""} for p in ("dyndns", "noip", "ovh")}
+
+
+def fill_ddns(monkeypatch, **providers):
+    """providers: name=(enabled, user, password, host), typed into the single dialog."""
+    def fake_exec(dialog):
+        for name, (enabled, user, password, host) in providers.items():
+            fields = dialog.fields[name]
+            fields[0].setChecked(enabled)
+            for widget, value in zip(fields[1:], (user, password, host)):
+                widget.setText(value)
+        dialog.accept()
+        return dialog.result()
+    monkeypatch.setattr(DdnsDialog, "exec", fake_exec)
+
+
+def test_one_dyndns_dialog_writes_only_the_changed_providers(window, monkeypatch):
+    window.session.get = lambda path: DDNS[path]
+    fill_ddns(monkeypatch, ovh=(True, "me", "secret", "me.ovh.net"))
+    window.actions_tab.ddns_click()
+    assert window.session.writes == [("put", "connection/ddns/ovh/", {"enabled": True, "user": "me",
+                                                                     "password": "secret", "hostname": "me.ovh.net"})]
+    assert "OVH" in window.questions[0] and "secret" not in window.questions[0]
+
+
+def test_unchanged_dyndns_dialog_writes_and_asks_nothing(window, monkeypatch):
+    window.session.get = lambda path: DDNS[path]
+    fill_ddns(monkeypatch)
+    window.actions_tab.ddns_click()
+    assert window.session.writes == [] and window.questions == []
+
+
+def test_enabling_dyndns_without_a_host_name_is_refused(window, monkeypatch):
+    window.session.get = lambda path: DDNS[path]
+    fill_ddns(monkeypatch, noip=(True, "me", "", ""))
+    window.actions_tab.ddns_click()
+    assert window.session.writes == []
+
+
+def test_dyndns_passwords_are_masked(window):
+    dialog = DdnsDialog({p: {} for p in ("dyndns", "noip", "ovh")})
+    assert all(f[2].echoMode() == QtWidgets.QLineEdit.EchoMode.Password for f in dialog.fields.values())

@@ -132,3 +132,31 @@ def test_refreshed_table_keeps_the_selection_and_stays_unsorted(window):
     window.devices = devices + [Device(id="9", mac="9", name="d9", active=True, first_seen=2_000_000_100)]
     tab.update_devices()
     assert window.selected_id(tab.new) == "1" and not tab.new.isSortingEnabled()
+
+
+def test_internet_tile_shows_both_addresses_in_the_normal_font(window, monkeypatch):
+    monkeypatch.setitem(REPLIES, "connection/", {"state": "up", "ipv4": "1.2.3.4", "ipv6": "2a01::1"})
+    window.dashboard_tab.load()
+    tile = window.dashboard_tab.tiles["internet"]
+    assert tile.text().splitlines()[1:] == ["1.2.3.4", "2a01::1"]
+    assert tile.font().pointSizeF() == window.dashboard_tab.font().pointSizeF()
+
+
+def test_curves_are_antialiased_and_only_internet_rates_are_filled(window):
+    graphs = window.graphs_tab
+    window.tabs.setCurrentWidget(graphs)
+    curves = graphs.plot.listDataItems()
+    assert all(c.opts["antialias"] and c.opts["fillLevel"] == 0 for c in curves)
+    window.session.post = lambda *a: {"data": [{"time": 1, "temp_t1": 55}]}
+    graphs.source.setCurrentIndex(1)
+    assert all(c.opts["antialias"] and c.opts["fillLevel"] is None for c in graphs.plot.listDataItems())
+
+
+def test_temperatures_and_ports_are_smoothed_on_screen_only(window):
+    graphs = window.graphs_tab
+    window.session.post = lambda *a: {"data": [{"time": t, "temp_t1": v, "rate_down": v, "rate_up": 0}
+                                               for t, v in enumerate((50, 50, 60, 50, 50))]}
+    window.tabs.setCurrentWidget(graphs)
+    assert max(graphs.plot.listDataItems()[0].getData()[1]) == 60      # Internet rates stay as measured
+    graphs.source.setCurrentIndex(1)
+    assert max(graphs.plot.listDataItems()[0].getData()[1]) < 60 and graphs.points[2]["temp_t1"] == 60

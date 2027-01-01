@@ -23,7 +23,7 @@ def new_chart():
     return chart
 
 
-def draw(chart, data, bytes_rate):
+def draw(chart, data, bytes_rate, filled=False):
     chart.clear()
     chart.getPlotItem().legend.clear()
     chart.setAxisItems({"left": BytesAxis("left") if bytes_rate else pg.AxisItem("left")})
@@ -34,4 +34,8 @@ def draw(chart, data, bytes_rate):
         axis.setPen(LmTheme.color("muted"))
         axis.setTextPen(LmTheme.color("muted"))
     for i, (label, (times, values)) in enumerate(data.items()):
-        chart.plot(times, values, pen=pg.mkPen(COLORS[i % len(COLORS)], width=1.5), name=lx(label))
+        color = pg.mkColor(COLORS[i % len(COLORS)])
+        fill = pg.mkColor(color)
+        fill.setAlpha(50)
+        area = {"fillLevel": 0, "brush": fill} if filled else {}
+        chart.plot(times, values, pen=pg.mkPen(color, width=1.5), name=lx(label), antialias=True, **area)

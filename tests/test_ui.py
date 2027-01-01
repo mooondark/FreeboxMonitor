@@ -159,3 +159,22 @@ def test_refresh_keeps_a_width_chosen_by_hand(window):
     window.device_list.setColumnWidth(Col.Name, 333)
     window.show_devices([NAS, TV])
     assert window.device_list.columnWidth(Col.Name) == 333
+
+
+def test_text_columns_fit_their_longest_value_and_the_manufacturer_is_capped(window):
+    w = window
+    table = w.device_list
+    short = Device(id="a", mac="AA", name="a", link="Port 1", vendor="Free")
+    w.show_devices([short])
+    widths = {c: table.columnWidth(c) for c in (Col.MAC, Col.IP, Col.IPv6, Col.Link, Col.Vendor)}
+    long = Device(id="b", mac="AA:BB:CC:DD:EE:FF", name="b", ipv4="192.168.100.100",
+                  ipv6_local="fe80::1234:5678:9abc:def0", link="Box · Wi-Fi 2.4G", vendor="x" * 32)
+    w.show_devices([short, long])
+    assert all(table.columnWidth(c) > widths[c] for c in widths)
+    capped = table.columnWidth(Col.Vendor)
+    longer = Device(id="c", mac="CC", name="c", vendor="x" * 90)
+    w.show_devices([short, long, longer])
+    assert table.columnWidth(Col.Vendor) == capped
+    cell = table.item(row_of(w, longer), Col.Vendor)
+    assert cell.text() == "x" * 90 and cell.toolTip() == "x" * 90
+    assert Col.Vendor == Col.Link + 1

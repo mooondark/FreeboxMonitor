@@ -63,3 +63,8 @@ def test_generic_box_label_is_not_a_link_change():
     old = {"a": device("a", link="Port 2")}
     assert monitor.diff(old, [device("a", link="Box")], NOW) == []
     assert monitor.diff({"a": device("a", link="Box")}, [device("a", link="Port 2")], NOW) == []
+
+
+def test_smoothing_averages_neighbours_without_shifting_the_curve():
+    assert monitor.smooth([0, 0, 10, 0, 0], 5) == [10 / 3, 2.5, 2, 2.5, 10 / 3]
+    assert monitor.smooth([7, 7, 7], 5) == [7, 7, 7] and monitor.smooth([], 5) == []

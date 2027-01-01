@@ -9,6 +9,7 @@ from freeboxmonitor.tabs import chart
 from freeboxmonitor.tabs.settings import SettingsTab
 
 TAB_NAME = "graphTab"
+SMOOTHING = 5       # Measures averaged together
 SOURCES = [("Internet rate", "net"), ("Temperatures (°C)", "temp"), ("Switch ports", "switch")]
 PERIODS = [("1 hour", 3600), ("1 day", 86400), ("7 days", 7 * 86400), ("30 days", 30 * 86400)]
 
@@ -50,7 +51,10 @@ class GraphTab(SettingsTab):
         if (db, seconds) != self.choice():
             return      # Answer to a previous choice
         self.points = points
-        chart.draw(self.plot, monitor.series(db, points), bytes_rate=db != "temp")
+        data = monitor.series(db, points)
+        if db != "net":     # Displayed only: the export keeps the measured values
+            data = {label: (times, monitor.smooth(values, SMOOTHING)) for label, (times, values) in data.items()}
+        chart.draw(self.plot, data, bytes_rate=db != "temp", filled=db == "net")
 
     def export_click(self):
         if not self.points:

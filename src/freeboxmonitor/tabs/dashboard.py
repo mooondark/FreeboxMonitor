@@ -28,9 +28,6 @@ class DashboardTab(SettingsTab):
                            ("new", "New devices (7 days)"), ("calls", "Missed calls today"), ("wifi", "Wi-Fi")):
             group = QtWidgets.QGroupBox(lx(title))
             label = self.tiles[key] = QtWidgets.QLabel("?", wordWrap=True)
-            font = label.font()
-            font.setPointSizeF(font.pointSizeF() * 1.25)
-            label.setFont(font)
             QtWidgets.QVBoxLayout(group).addWidget(label)
             tiles.addWidget(group, 1)
         layout.addLayout(tiles)
@@ -89,7 +86,8 @@ class DashboardTab(SettingsTab):
         if "internet" in data:
             connection, fibre = data["internet"]
             up = connection.get("state") == "up"
-            self.tiles["internet"].setText(f"{lx('Up') if up else lx('Down')}\n{connection.get('ipv4', '')}")
+            lines = (lx("Up") if up else lx("Down"), connection.get("ipv4"), connection.get("ipv6"))
+            self.tiles["internet"].setText("\n".join(filter(None, lines)))
             if "sfp_pwr_rx" in fibre:
                 signal = lx("Signal OK") if fibre.get("sfp_has_signal") else lx("No signal")
                 self.tiles["fibre"].setText(f"{signal}\nRx {fibre['sfp_pwr_rx'] / 100:.2f} dBm")
@@ -97,7 +95,7 @@ class DashboardTab(SettingsTab):
             self.tiles["calls"].setText(str(len(data["calls"])))
         if "wifi" in data:
             self.tiles["wifi"].setText(lx("Enabled") if data["wifi"] else lx("Disabled"))
-        chart.draw(self.chart, monitor.series("net", data.get("history", [])), bytes_rate=True)
+        chart.draw(self.chart, monitor.series("net", data.get("history", [])), bytes_rate=True, filled=True)
         self.fill(self.versions, [[name, name, version] for name, version in data.get("versions", [])])
 
     def update_devices(self):

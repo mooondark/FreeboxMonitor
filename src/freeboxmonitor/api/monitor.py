@@ -101,3 +101,9 @@ def topology(devices):
             access_point, link = "Box", access_point
         tree.setdefault(access_point or "Box", {}).setdefault(link or "Unknown link", []).append(d)
     return tree
+
+
+def smooth(values, width):
+    """Centred moving average; the window shrinks at both ends so the curve is not shifted."""
+    half = width // 2
+    return [sum(part) / len(part) for part in (values[max(i - half, 0):i + half + 1] for i in range(len(values)))]

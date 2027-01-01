@@ -31,12 +31,17 @@ class Col(IntEnum):
     IP = 4
     IPv6 = 5
     Link = 6
-    Active = 7
-    Wifi = 8
-    Rx = 9
-    Tx = 10
-    RxRate = 11
-    TxRate = 12
+    Vendor = 7
+    Active = 8
+    Wifi = 9
+    Rx = 10
+    Tx = 11
+    RxRate = 12
+    TxRate = 13
+
+
+# Columns sized on their longest value, with the most characters some may take
+FITTED = {Col.Name: None, Col.MAC: None, Col.IP: None, Col.IPv6: None, Col.Link: None, Col.Vendor: 32}
 
 
 def wifi_level(signal):
@@ -58,11 +63,13 @@ class DeviceListTab:
         table.set_columns({Col.Key: ["Key", 0, None], Col.Type: [lx("T"), 48, None],
                            Col.Name: [lx("Name"), 200, None],
                            Col.MAC: [lx("MAC"), 130, None], Col.IP: [lx("IP"), 115, None], Col.IPv6: [lx("Local IPv6"), 195, None],
-                           Col.Link: [lx("Link"), 140, None], Col.Active: [lx("A"), 34, None],
+                           Col.Link: [lx("Link"), 140, None], Col.Vendor: [lx("Manufacturer"), 180, None],
+                           Col.Active: [lx("A"), 34, None],
                            Col.Wifi: [lx("Wifi"), 55, None], Col.Rx: [lx("Rx"), 70, None], Col.Tx: [lx("Tx"), 70, None],
                            Col.RxRate: [lx("RxRate"), 75, None], Col.TxRate: [lx("TxRate"), 75, None]})
         table.set_header_resize([])    # Every column can be resized by hand
-        self._name_fit = None
+        table.setWordWrap(False)       # A cut text fills its column instead of stopping at a whole word
+        self._fitted = {}     # Longest value each fitted column was sized on
         table.set_standard_setup(self)
         table.setItemDelegate(CenteredIconsDelegate(self, [Col.Type, Col.Active, Col.Wifi], Col.Active))
         table.sortItems(Col.Active, QtCore.Qt.SortOrder.DescendingOrder)
@@ -91,6 +98,7 @@ class DeviceListTab:
             Col.MAC: item(d.mac),
             Col.IPv6: item(d.ipv6_local),
             Col.Link: item(d.link),
+            Col.Vendor: item(d.vendor),
             Col.Active: icon_item(LmIcon.ActivePixmap if d.active else LmIcon.InactivePixmap, int(d.active), d.active),
         }
         ip = cells[Col.IP] = item(d.ipv4, int(ipaddress.ip_address(d.ipv4)) if d.ipv4 else 0)
@@ -108,13 +116,24 @@ class DeviceListTab:
         for col, value, suffix in ((Col.Rx, d.rx, ""), (Col.Tx, d.tx, ""),
                                    (Col.RxRate, d.rx_rate, "/s"), (Col.TxRate, d.tx_rate, "/s")):
             cells[col] = item(LmTools.fmt_bytes(value, suffix), -1 if value is None else value)
+        cells[Col.Vendor].setToolTip(d.vendor)      # Readable when the column cuts it
         for col, cell in cells.items():
             table.setItem(row, col, cell)
 
     def update_device_list(self):
         sync_rows(self.device_list, self.devices, self.fill_device_row)
-        # Only when the names change, so that a width chosen by hand survives the automatic refresh
-        longest = max((d.name for d in self.devices), key=len, default="")
-        if longest != self._name_fit:
-            self._name_fit = longest
-            self.device_list.resizeColumnToContents(Col.Name)
+        for column, limit in FITTED.items():
+            self.fit_column(column, limit)
+
+    def fit_column(self, column, limit):
+        table = self.device_list
+        texts = [table.item(row, column).text() for row in range(table.rowCount())]
+        longest = max(texts, key=len, default="")
+        if longest == self._fitted.get(column):
+            return      # Only when it changes, so that a width chosen by hand survives the automatic refresh
+        self._fitted[column] = longest
+        table.resizeColumnToContents(column)
+        if limit and len(longest) > limit:
+            metrics = table.fontMetrics()
+            padding = table.columnWidth(column) - metrics.horizontalAdvance(longest)
+            table.setColumnWidth(column, metrics.horizontalAdvance(longest[:limit]) + padding)

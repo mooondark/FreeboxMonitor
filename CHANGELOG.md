@@ -1,8 +1,15 @@
 # Journal des modifications
 
-## À paraître
+## 1.02 - 2027-01-01
 
 - Les ports de la box s'affichent « Port X », sans le préfixe « Box ».
+- Liste des appareils : nouvelle colonne « Fabricant », et colonnes MAC, IP, IPv6 locale et Lien ajustées à leur
+  contenu.
+- Actions : les trois services DynDNS se règlent dans une seule fenêtre.
+- Courbes plus douces à l'œil, avec un remplissage sous les débits Internet.
+- Graphes : températures et ports du switch lissés à l'écran (l'export CSV garde les mesures).
+- Tableau de bord : la case Internet affiche aussi l'adresse IPv6, et les cases utilisent la police du reste de
+  l'application.
 
 ## 1.01 - 2027-01-01
 
