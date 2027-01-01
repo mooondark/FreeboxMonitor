@@ -91,6 +91,11 @@ FR = {
     'Invalid protocol.': 'Protocole invalide.',
     'Ports must be between 1 and 65535.': 'Les ports vont de 1 à 65535.',
     "{}/{} redirections added, stopped at {}: {}": "{}/{} redirections ajoutées, arrêt à {} : {}",
+    "Custom IPv6 DNS": "DNS IPv6 personnalisés", "IPv6 DNS servers": "Serveurs DNS IPv6",
+    "Force custom IPv6 DNS servers": "Forcer les serveurs DNS IPv6 personnalisés",
+    "Primary IPv6 DNS server": "Serveur DNS IPv6 primaire", "Secondary IPv6 DNS server": "Serveur DNS IPv6 secondaire",
+    "Invalid IPv6 address.": "Adresse IPv6 invalide.",
+    "Enter at least one IPv6 DNS server.": "Saisissez au moins un serveur DNS IPv6.",
     "Cannot create the file.": "Impossible de créer le fichier.",
 }
 

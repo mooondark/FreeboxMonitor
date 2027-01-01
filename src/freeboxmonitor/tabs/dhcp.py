@@ -38,7 +38,7 @@ class DhcpTab(SettingsTab):
         grid.addWidget(QtWidgets.QLabel(lx("DHCP server")), 2, 0)
         grid.addWidget(self.server, 3, 0, 1, 2)
         grid.setRowStretch(1, 3)
-        grid.setRowStretch(3, 1)
+        grid.setRowStretch(3, 2)
         grid.addLayout(self.button_bar((("Refresh", "refresh", self.load), ("Add...", "addBinding", self.add_click),
                                         ("Edit...", "editBinding", self.edit_click),
                                         ("Delete", "delBinding", self.delete_click),
@@ -60,7 +60,9 @@ class DhcpTab(SettingsTab):
                                  for d in current])
         c = self.config
         rows = [("DHCP enabled", lx("Yes") if c.enabled else lx("No")), ("Range start", c.start),
-                ("Range end", c.end), ("Gateway", c.gateway), ("Netmask", c.netmask), ("DNS servers", ", ".join(c.dns))]
+                ("Range end", c.end), ("Gateway", c.gateway), ("Netmask", c.netmask), ("DNS servers", ", ".join(c.dns)),
+                ("Custom IPv6 DNS", lx("Yes") if c.dns6_custom else lx("No")),
+                ("IPv6 DNS servers", ", ".join(filter(None, c.dns6)))]
         self.fill(self.server, [[label, lx(label), value] for label, value in rows])
 
     def selected_lease(self):
@@ -99,9 +101,18 @@ class DhcpTab(SettingsTab):
             return
 
         def build(v):
-            return api.DhcpConfig(v[0], v[1], v[2], c.gateway, c.netmask, v[3].replace(",", " ").split())
+            return api.DhcpConfig(v[0], v[1], v[2], c.gateway, c.netmask, v[3].replace(",", " ").split(), v[4], v[5:7])
         values = self.form("DHCP Setup...", [("DHCP enabled", c.enabled), ("Range start", c.start),
-                                             ("Range end", c.end), ("DNS servers", ", ".join(c.dns))],
+                                             ("Range end", c.end), ("DNS servers", ", ".join(c.dns)),
+                                             ("Force custom IPv6 DNS servers", c.dns6_custom),
+                                             ("Primary IPv6 DNS server", c.dns6[0]),
+                                             ("Secondary IPv6 DNS server", c.dns6[1])],
                            lambda v: api.validate_config(build(v)), WARNING)
         if values and self.window_.ask(mx(WARNING + " Continue?")):
-            self.write(lambda: api.save_config(self.window_.session, build(values)))
+            new = build(values)
+
+            def work():
+                api.save_config(self.window_.session, new)
+                if (new.dns6_custom, new.dns6) != (c.dns6_custom, c.dns6):
+                    api.save_ipv6_dns(self.window_.session, new.dns6_custom, new.dns6)
+            self.write(work)
