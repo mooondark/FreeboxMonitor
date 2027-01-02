@@ -64,6 +64,6 @@ def test_moved_node_stays_where_the_user_left_it(window, tmp_path, monkeypatch):
     assert view._items["tv"].pos() == moved
     LmConfig.LmConf.MapPositions = {}
     LmConfig.LmConf.load()
-    assert "tv" in LmConfig.LmConf.MapPositions
+    assert any(k.startswith("tv|") for k in LmConfig.LmConf.MapPositions)
     window.map_tab.reset_click()
     assert view._items["tv"].pos() != moved

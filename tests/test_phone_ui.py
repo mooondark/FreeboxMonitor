@@ -163,3 +163,18 @@ def test_ring_refused_sends_nothing(window):
     window.answer = False
     tab.ring_click()
     assert window.session.writes == []
+
+
+def test_contact_created_without_its_number_says_so_without_a_counter(window, monkeypatch):
+    tab = open_phone(window)
+    monkeypatch.setattr(tab, "form", lambda *a: ["Ana", "", "", "", "", "0600000000", ""])
+
+    def post(path, body):
+        if path == "number/":
+            raise RuntimeError("refused")
+        return {"id": 7}
+    window.session.post = post
+    errors = []
+    window.show_error = lambda e: errors.append(str(e))
+    tab.add_contact_click()
+    assert "Ana" in errors[0] and "refused" in errors[0] and "0/1" not in errors[0]

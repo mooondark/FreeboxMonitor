@@ -86,7 +86,7 @@ class NatTab(SettingsTab):
         if not path:
             return
         try:
-            with open(path, "w", encoding="utf-8", newline="") as f:
+            with open(path, "w", encoding="utf-8-sig", newline="") as f:      # BOM: read as UTF-8 by Excel
                 f.write(api.to_csv(self.rules))
         except OSError as e:
             self.window_.show_error(e)

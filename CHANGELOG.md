@@ -4,6 +4,10 @@
 
 - Thème clair ou sombre au choix, par les boutons soleil et lune sous « Actions ». Clair par défaut, quel que soit
   le réglage de Windows.
+- Carte : un répéteur sans appareil connecté est reconnu, et les positions choisies sont gardées quand un switch
+  déduit disparaît puis revient.
+- Export des redirections : les accents s'affichent correctement dans Excel.
+- Le journal ne répète plus la même erreur, et le fichier de réglages ne peut plus être à moitié écrit.
 
 ## 1.03 - 2027-01-01
 

@@ -1,5 +1,6 @@
 import pytest
 
+from freeboxmonitor.tabs.nat import NatTab
 from freeboxmonitor.api import nat
 from test_dhcp import Session
 
@@ -34,3 +35,14 @@ def test_requests():
     nat.delete(s, 4)
     assert s.calls == [("post", "fw/redir/", body), ("put", "fw/redir/4", body),
                        ("put", "fw/redir/4", {"enabled": False}), ("delete", "fw/redir/4")]
+
+
+def test_exported_file_tells_excel_it_is_utf8(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from PyQt6 import QtWidgets
+    path = tmp_path / "r.csv"
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *a: (str(path), ""))
+    NatTab.export_click(SimpleNamespace(rules=[nat.Redirection(1, True, "tcp", 80, 80, "192.168.1.9", 80,
+                                                               comment="Caméra")]))
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf") and "Caméra" in path.read_text(encoding="utf-8-sig")

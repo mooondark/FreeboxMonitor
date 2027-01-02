@@ -95,8 +95,8 @@ class PhoneTab(SettingsTab):
                 try:
                     api.save_contact(self.window_.session, *build(values))
                 except api.PartialContact as e:
-                    raise RuntimeError(mx("{} was created without all its numbers, check it ({}/{} done): {}")
-                                       .format(build(values)[0].name(), 0, 1, e)) from e
+                    raise RuntimeError(mx("{} was created without all its numbers, check it: {}")
+                                       .format(build(values)[0].name(), e)) from e
             self.write(work)
 
     def add_contact_click(self):

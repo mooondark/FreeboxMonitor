@@ -66,7 +66,8 @@ class MapNode:
         return (self._kind, self._name, self._details, self._link, self._icon, self._rating, self._tooltip)
 
 
-# Positions are stored by node place id as [parent place id, x, y], x & y being relative to the parent
+# Positions are stored by "node|parent" place ids as [parent place id, x, y], x & y being relative to the parent.
+# One per parent: a node coming back under an earlier parent finds its place again.
 class MapLayout:
     @staticmethod
     def extent(node):
@@ -503,8 +504,12 @@ class MapView(QtWidgets.QGraphicsView):
 
     def known_offset(self, node):
         """Known position relative to the parent, None if unknown or if the parent has changed."""
-        offset = self._offsets.get(node._place_id)
-        return offset[1:] if offset and node._parent and (offset[0] == node._parent._place_id) else None
+        if not node._parent:
+            return None
+        parent = node._parent._place_id
+        # The bare node id is how positions were saved up to 1.03
+        offset = self._offsets.get(f"{node._place_id}|{parent}") or self._offsets.get(node._place_id)
+        return offset[1:] if offset and offset[0] == parent else None
 
     def known_branch(self, node, x=0, y=0):
         branch = [(node, x, y)]
@@ -539,7 +544,8 @@ class MapView(QtWidgets.QGraphicsView):
         for node in self._root.walk():
             if node._parent:
                 offset = self._items[node._id].pos() - self._items[node._parent._id].pos()
-                self._offsets[node._place_id] = [node._parent._place_id, offset.x(), offset.y()]
+                parent = node._parent._place_id
+                self._offsets[f"{node._place_id}|{parent}"] = [parent, offset.x(), offset.y()]
 
     def reset_layout(self):
         self._offsets = {}

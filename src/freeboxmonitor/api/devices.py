@@ -99,7 +99,9 @@ def list_devices(session):
     hosts = session.get("lan/browser/pub/") or []
     reserved = {lease.get("mac", "").upper() for lease in _optional(session, "dhcp/static_lease/") or []}
     repeaters = {}
-    if any((h.get("access_point") or {}).get("type") not in (None, "gateway") for h in hosts):
+    # Needed to recognise a repeater, with or without devices behind it
+    if any(h.get("host_type") == "freebox_wifi" or (h.get("access_point") or {}).get("type") not in (None, "gateway")
+           for h in hosts):
         repeaters = {r.get("main_mac", "").upper(): r.get("name", "Repeater") for r in _optional(session, "repeater/") or []}
     devices = [parse_host(h, reserved, repeaters) for h in hosts]
     _add_switch_ports(session, devices)

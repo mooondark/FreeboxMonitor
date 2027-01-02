@@ -6,7 +6,7 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 from freeboxmonitor.app.LmTheme import LmTheme, STYLE_MODERN, SCHEME_LIGHT, SCHEME_DARK
 from freeboxmonitor.app.LmIcons import LmIcon
-from freeboxmonitor.app import lang
+from freeboxmonitor.app import LmTools, lang
 
 CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~/.config"), "FreeboxMonitor")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.txt")
@@ -40,10 +40,18 @@ class LmConf:
 
     @staticmethod
     def save():
-        os.makedirs(CONFIG_DIR, exist_ok=True)
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed, "DarkTheme": LmConf.DarkTheme,
-                       "MapPositions": LmConf.MapPositions}, f)
+        """Written aside then renamed: the file is never left half written."""
+        temporary = CONFIG_FILE + ".tmp"
+        try:
+            os.makedirs(CONFIG_DIR, exist_ok=True)
+            with open(temporary, "w", encoding="utf-8") as f:
+                json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed, "DarkTheme": LmConf.DarkTheme,
+                           "MapPositions": LmConf.MapPositions}, f)
+            os.replace(temporary, CONFIG_FILE)
+        except OSError as e:
+            LmTools.error(CONFIG_FILE, e)       # Only cosmetic settings: the application goes on
+            if os.path.exists(temporary):
+                os.remove(temporary)
 
 
 _qt_translator = None

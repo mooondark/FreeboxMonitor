@@ -1,12 +1,23 @@
 """Logging and value formatting."""
 import datetime
 import logging
+import re
+import time
 
 log = logging.getLogger("freeboxmonitor")
 
 
+_logged = {}        # Message: when it was last written
+
+
 def error(*args):
-    log.error(" ".join(map(str, args)))
+    """The same failure comes back every few seconds: written once an hour, not to push the others out of the file."""
+    message = " ".join(map(str, args))
+    key = re.sub(r"0x[0-9a-fA-F]+", "", message)        # Object addresses change with each attempt
+    now = time.monotonic()
+    if now - _logged.get(key, float("-inf")) >= 3600:
+        _logged[key] = now
+        log.error(message)
 
 
 def fmt_bytes(value, suffix=""):

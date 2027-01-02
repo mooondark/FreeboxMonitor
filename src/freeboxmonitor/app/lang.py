@@ -269,6 +269,8 @@ FR = {
     "The export keeps only names, company and one landline, mobile and work number.":
         "Le fichier exporté ne garde que les noms, la société et un numéro fixe, mobile et travail.",
     "{} already present (same name), not imported.": "{} déjà présents (même nom), non importés.",
+    "{} was created without all its numbers, check it: {}":
+        "{} a été créé sans tous ses numéros, à vérifier : {}",
     "{} was created without all its numbers, check it ({}/{} done): {}":
         "{} a été créé sans tous ses numéros, vérifiez-le ({}/{} faits) : {}",
     "Ring the phone...": "Faire sonner le téléphone...", "Make the home phone ring?": "Faire sonner le téléphone fixe ?",
