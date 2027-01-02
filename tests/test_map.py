@@ -67,3 +67,67 @@ def test_moved_node_stays_where_the_user_left_it(window, tmp_path, monkeypatch):
     assert any(k.startswith("tv|") for k in LmConfig.LmConf.MapPositions)
     window.map_tab.reset_click()
     assert view._items["tv"].pos() != moved
+
+
+def test_box_ports_wear_the_box_colour_and_ethernet_starts_after_them():
+    from freeboxmonitor.tabs import mapview as mv
+    root = netmap.build_tree([dev("tv", "Port 2"), dev("a", "Port 1"), dev("b", "Port 1"), dev("lost", "Box")])
+    nodes = {n._name: n for n in root.walk()}
+    for name in ("Ethernet", "Port 1", "Port 2"):
+        assert nodes[name]._link == mv.LINK_BOX
+    assert nodes["Port 2"]._icon == "ethernet-port"
+    assert {nodes[n]._link for n in ("tv", "Switch", "a", "b", "lost")} == {mv.LINK_ETHERNET}
+
+
+STATUS = [{"id": 9999, "link": "up", "speed": "10000"}, {"id": 1, "link": "up", "speed": "2500"},
+          {"id": 3, "link": "down", "speed": "10"}]
+
+
+class PortBox:
+    permissions = {}
+
+    def has_token(self):
+        return True
+
+    def get(self, path):
+        if path == "switch/status/":
+            return STATUS
+        assert path != "switch/port/3/stats/", "no counters asked for a port which is down"
+        return {"rx_good_bytes": 2048, "tx_bytes": 5 * 1024 ** 3}
+
+
+def test_ports_are_read_with_speed_state_and_counters():
+    from freeboxmonitor.api import devices
+    assert devices.ports(PortBox()) == [("Port 1", True, "2.5G", 2048, 5 * 1024 ** 3), ("Port 3", False, "10M", None, None),
+                                        ("Port SFP+", True, "10G", 2048, 5 * 1024 ** 3)]
+
+
+def test_port_and_ethernet_tooltips(window):    # noqa: F811
+    from freeboxmonitor.api import devices
+    ports = devices.ports(PortBox())
+    nodes = {n._name: n for n in netmap.build_tree([dev("tv", "Port 1")], ports).walk()}
+    assert nodes["Port 1"]._tooltip.split("\n") == ["Port 1", "Mode : 2.5G", "Octets reçus : 2.0 KB",
+                                                    "Octets émis : 5.0 GB"]
+    assert nodes["Ethernet"]._tooltip.split("\n") == ["Port 1 : actif", "Port 3 : inactif", "Port SFP+ : actif"]
+    assert {n._name: n for n in netmap.build_tree([dev("tv", "Port 1")]).walk()}["Port 1"]._tooltip == "Port 1"
+
+
+def test_map_reads_the_ports_only_while_shown(app):    # noqa: F811
+    from freeboxmonitor.main_window import MainWindow
+    window = MainWindow(PortBox(), start=False)
+    reads = []
+    window.tasks.run = lambda work, done, failed, write=False: reads.append(1) or done(work())
+    window.map_tab.show_devices([dev("tv", "Port 1")])
+    assert reads == []
+    window.show()
+    window.tabs.setCurrentWidget(window.map_tab)
+    assert reads and "2.5G" in window.map_tab.view._items["#BOX#/Port 1"].toolTip()
+    window.close()
+
+
+def test_legend_texts_have_room_to_spare(window):    # noqa: F811
+    from PyQt6 import QtWidgets
+    legend = window.map_tab.view._panels[0][0]
+    labels = [label for label in legend.findChildren(QtWidgets.QLabel) if label.text()]
+    assert len(labels) == 4
+    assert all(label.minimumWidth() >= label.fontMetrics().horizontalAdvance(label.text()) + 6 for label in labels)

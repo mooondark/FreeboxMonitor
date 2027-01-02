@@ -1,7 +1,8 @@
 """Map tab: which active device hangs where. The box says nothing of where an inactive one was."""
 from PyQt6 import QtCore, QtWidgets
 
-from freeboxmonitor.app import LmConfig
+from freeboxmonitor.api import devices as api
+from freeboxmonitor.app import LmConfig, LmTools
 from freeboxmonitor.app.LmConfig import LmConf
 from freeboxmonitor.app.lang import lx
 from freeboxmonitor.tabs import mapview as mv
@@ -10,7 +11,7 @@ from freeboxmonitor.tabs.device_list import TYPE_ICONS, wifi_level
 TAB_NAME = "mapTab"
 
 
-def build_tree(devices):
+def build_tree(devices, ports=()):
     """Box, then ports and Wi-Fi bands, then devices. Repeaters carry their own devices."""
     root = mv.MapNode("#BOX#", mv.KIND_BOX, "Freebox", link=mv.LINK_BOX, icon="router")
     shown = [d for d in devices if d.active]
@@ -51,15 +52,15 @@ def build_tree(devices):
 
     created, groups = {}, {}
     for wifi, group_id, title, color, icon in ((True, "#WIFI#", "Wifi", mv.LINK_WIFI, "wifi"),
-                                                (False, "#ETHERNET#", lx("Ethernet"), mv.LINK_ETHERNET, "network")):
+                                                (False, "#ETHERNET#", lx("Ethernet"), mv.LINK_BOX, "network")):
         for key, (parent, link) in sorted(interfaces.items()):
             if link.startswith("Wi-Fi") != wifi:
                 continue
             band = link.replace("Wi-Fi", "").strip(" G")
             name = f"{band} GHz" if wifi and band else link
             interface = mv.MapNode(f"{parent._id}/{link}", mv.KIND_INTERFACE, name,
-                                   link=mv.LINK_BANDS.get(band, mv.LINK_WIFI) if wifi else mv.LINK_ETHERNET,
-                                   icon="wifi" if wifi else "plug")
+                                   link=mv.LINK_BANDS.get(band, mv.LINK_WIFI) if wifi else mv.LINK_BOX,
+                                   icon="wifi" if wifi else "ethernet-port")   # A port is part of the box
             if parent is root:
                 if wifi not in groups:
                     groups[wifi] = root.add(mv.MapNode(group_id, mv.KIND_GROUP, title, link=color, icon=icon))
@@ -68,17 +69,29 @@ def build_tree(devices):
                 parent.add(interface)
             created[key] = interface
 
+    if False in groups:
+        groups[False]._tooltip = "\n".join(f"{name} : {lx('Link active' if up else 'Link inactive')}" for name, up, *_ in ports)
+    details = {name: rest for name, *rest in ports}
+    for interface in created.values():
+        if interface._icon == "ethernet-port":
+            lines = [interface._name]
+            if interface._name in details:
+                _, speed, received, sent = details[interface._name]
+                lines += [f"{lx('Mode')} : {speed}", f"{lx('Bytes received')} : {LmTools.fmt_bytes(received)}",
+                          f"{lx('Bytes sent')} : {LmTools.fmt_bytes(sent)}"]
+            interface._tooltip = "\n".join(lines)
+
     for d, node in nodes:
         parent, link = node._parent_key
         target = created[(parent._id, link)] if link else parent
-        node._link = target._link if link else mv.LINK_ETHERNET
+        node._link = target._link if link.startswith("Wi-Fi") else mv.LINK_ETHERNET
         target.add(node)
     for node in access_points.values():
         if node is not root and node._parent is None:
             root.add(node)
 
     for interface in created.values():
-        if interface._link == mv.LINK_ETHERNET and len(interface._children) > 1:
+        if interface._icon == "ethernet-port" and len(interface._children) > 1:
             _add_switch(interface)
     return root
 
@@ -98,6 +111,8 @@ class MapTab(QtWidgets.QWidget):
         super().__init__(objectName=TAB_NAME)
         self.window_ = window
         self.devices = []
+        self.ports = []
+        self._loading = False
 
         self.view = mv.MapView(self)
         self.view.set_offsets(dict(LmConf.MapPositions))
@@ -112,7 +127,11 @@ class MapTab(QtWidgets.QWidget):
             mark = QtWidgets.QLabel()
             mark.setFixedSize(16, 3)
             self.marks.append((mark, color))
-            legend += [mark, QtWidgets.QLabel(name)]
+            text = QtWidgets.QLabel(name)
+            text.ensurePolished()
+            # Some displays draw a text slightly wider than measured: without a margin its last letter is cut
+            text.setMinimumWidth(text.fontMetrics().horizontalAdvance(name) + 6)
+            legend += [mark, text]
         self.view.add_panel(legend, QtCore.Qt.Corner.BottomLeftCorner)
 
         buttons = []
@@ -149,11 +168,28 @@ class MapTab(QtWidgets.QWidget):
     def show_devices(self, devices):
         self.devices = devices
         self.redraw()
+        if self.isVisible():
+            self.load()
+
+    def load(self):
+        """Port states and counters, only needed by the tooltips: read while the map is shown."""
+        if self._loading:
+            return
+        self._loading = True
+        self.window_.tasks.run(lambda: api.ports(self.window_.session), self.show_ports, self.ports_failed)
+
+    def show_ports(self, ports):
+        self._loading = False
+        self.ports = ports
+        self.redraw()
+
+    def ports_failed(self, _):
+        self._loading = False       # Already logged: the map stays, without these details
 
     def redraw(self):
         if self.view.is_dragging():
             return      # Called again at the end of the drag
-        root = build_tree(self.devices)
+        root = build_tree(self.devices, self.ports)
         self.view.set_tree(root)
         kinds = [n._kind for n in root.walk()]
         self.counts.setText(lx("Active devices: {}   Wifi repeaters: {}   Switches: {}").format(

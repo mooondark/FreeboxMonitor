@@ -8,6 +8,8 @@
   déduit disparaît puis revient.
 - Export des redirections : les accents s'affichent correctement dans Excel.
 - Le journal ne répète plus la même erreur, et le fichier de réglages ne peut plus être à moitié écrit.
+- Carte : les ports de la box ont une icône de prise réseau et la couleur de la box.
+- Carte : infobulles des ports (vitesse, octets reçus et émis) et du nœud Ethernet (ports actifs ou non).
 
 ## 1.03 - 2027-01-01
 

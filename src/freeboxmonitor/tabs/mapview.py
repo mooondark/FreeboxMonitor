@@ -230,7 +230,8 @@ class MapLinkItem(QtWidgets.QGraphicsItem):
         parent = self._parent_item._node
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         end = LmTheme.color(node._link)
-        start = end if parent._kind == KIND_BOX else LmTheme.color(parent._link)
+        # No fade out of the box or its ports: Ethernet is plain from the port on
+        start = end if parent._link == LINK_BOX else LmTheme.color(parent._link)
         dashed = (node._link in WIFI_LINKS) and (node._kind in (KIND_DEVICE, KIND_REPEATER, KIND_SWITCH))
         for width, alpha in ((9, 22), (5, 45), (1.8, 255)):    # Glow then line
             gradient = QtGui.QLinearGradient(line.p1(), line.p2())

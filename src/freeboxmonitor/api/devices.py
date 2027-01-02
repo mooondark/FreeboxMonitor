@@ -108,6 +108,23 @@ def list_devices(session):
     return devices
 
 
+def port_name(port_id):
+    return f"Port {'SFP+' if port_id == 9999 else port_id}"
+
+
+def ports(session):
+    """(name, up, speed, bytes received, bytes sent) of the box ports, counted from the box side as in Freebox OS."""
+    result = []
+    for port in sorted(session.get("switch/status/") or [], key=lambda p: p["id"]):
+        up = port.get("link") == "up"
+        stats = (_optional(session, f"switch/port/{port['id']}/stats/") or {}) if up else {}
+        speed = str(port.get("speed", ""))
+        if speed.isdecimal():
+            speed = f"{int(speed) / 1000:g}G" if int(speed) >= 1000 else f"{speed}M"
+        result.append((port_name(port["id"]), up, speed, stats.get("rx_good_bytes"), stats.get("tx_bytes")))
+    return result
+
+
 def _add_switch_ports(session, devices):
     """Wired devices: port number, and the port counters when the device is alone on it."""
     wired = {d.mac: d for d in devices if d.active and not d.wifi and d.link == "Box"}
@@ -120,7 +137,7 @@ def _add_switch_ports(session, devices):
             d = wired.get(mac)
             if d is None:
                 continue
-            d.link = f"Port {'SFP+' if port['id'] == 9999 else port['id']}"
+            d.link = port_name(port['id'])
             if stats:
                 d.rx, d.tx = stats.get("tx_bytes"), stats.get("rx_good_bytes")
                 d.rx_rate, d.tx_rate = stats.get("tx_bytes_rate"), stats.get("rx_bytes_rate")
