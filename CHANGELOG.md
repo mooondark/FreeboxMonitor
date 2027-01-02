@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## À paraître
+
+- Menu réorganisé : Téléphone sous « Surveillance », Carte sous « Réseau », nouveau titre « Équipements » pour les
+  répéteurs ; « Liste des appareils » devient « Appareils ».
+- Tableau de bord : titres centrés au-dessus des tuiles.
+- Tableau de bord : titres des tuiles et des tableaux en gras, ceux des tableaux centrés.
+- Tableau de bord : puissance optique émise dans la tuile Fibre, signal correct en vert, incorrect en rouge.
+- Tableau de bord : la tuile Wi-Fi donne l'état de chaque bande et de l'accès invité.
+- Tableau de bord : textes des tuiles centrés, état de la connexion en vert ou en rouge.
+- Tableau de bord : une icône en haut de chaque tuile ; « Appels manqués aujourd'hui » devient « Appels manqués ».
+- Tableau de bord : la tuile « Nouveaux (7 jours) » devient « Nouveaux appareils ».
+
 ## 1.04 - 2027-01-02
 
 - Thème clair ou sombre au choix, par les boutons soleil et lune sous « Actions ». Clair par défaut, quel que soit

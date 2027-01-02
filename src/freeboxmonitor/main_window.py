@@ -61,8 +61,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self.create_device_info_tab()
         self.graphs_tab, self.events_tab, self.boxinfo_tab = GraphTab(self), EventsTab(self), BoxInfoTab(self)
         self.tabs.addTab(self.graphs_tab, lx("Graph"))
-        self.tabs.addTab(self.events_tab, lx("Events"))
         self.tabs.addTab(self.boxinfo_tab, lx("Freebox Infos"))
+        self.tabs.addTab(self.events_tab, lx("Events"))
         self.map_tab, self.repeater_tab, self.phone_tab = MapTab(self), RepeaterTab(self), PhoneTab(self)
         self.tabs.addTab(self.map_tab, lx("Map"))
         self.tabs.addTab(self.repeater_tab, lx("Repeaters"))
@@ -76,12 +76,12 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         groups = [("", {self.dashboard_tab.objectName(): "layout-dashboard"}),
                   (lx("Monitoring"), {device_list.TAB_NAME: "monitor", device_info.TAB_NAME: "info",
                                       self.graphs_tab.objectName(): "chart-line",
-                                      self.events_tab.objectName(): "bell",
                                       self.boxinfo_tab.objectName(): "gauge",
-                                      self.map_tab.objectName(): "waypoints",
-                                      self.repeater_tab.objectName(): "radio-tower"}),
-                  (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route",
-                                   self.phone_tab.objectName(): "phone"}),
+                                      self.events_tab.objectName(): "bell",
+                                      self.phone_tab.objectName(): "phone"}),
+                  (lx("Network"), {self.map_tab.objectName(): "waypoints", self.dhcp_tab.objectName(): "network",
+                                   self.nat_tab.objectName(): "route"}),
+                  (lx("Equipment"), {self.repeater_tab.objectName(): "radio-tower"}),
                   ("", {self.actions_tab.objectName(): "zap"})]
         self.sidebar = LmSidebar(self.tabs, groups)
         self.sidebar.theme_chosen.connect(self.set_theme)
@@ -113,6 +113,7 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         for plot in (self.dashboard_tab.chart, self.graphs_tab.plot):
             chart.recolor(plot)
         self.map_tab.restyle()
+        self.dashboard_tab.restyle()
 
     def load_tab(self, _):
         load = getattr(self.tabs.currentWidget(), "load", None)

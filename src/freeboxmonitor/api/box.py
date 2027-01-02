@@ -1,6 +1,8 @@
 """Box wide settings: Wi-Fi, network options, screen and reboot."""
 import ipaddress
 
+from freeboxmonitor.api.devices import BANDS
+
 DDNS_PROVIDERS = ["dyndns", "noip", "ovh"]
 
 
@@ -12,6 +14,18 @@ class PartialWrite(Exception):
 
 def wifi_enabled(session):
     return session.get("wifi/config/").get("enabled", False)
+
+
+def wifi_status(session):
+    """(name, active) for each band of the box, then for the guest access."""
+    enabled = wifi_enabled(session)
+    bands = {}
+    for ap in session.get("wifi/ap/") or []:        # A band with two radios is active if one of them is
+        band = ap.get("config", {}).get("band")
+        bands[band] = bands.get(band, False) or (enabled and ap.get("status", {}).get("state") == "active")
+    order = ("2d4g", "5g", "6g", "60g")
+    return [(f"{BANDS.get(b, b)}Hz", bands[b]) for b in sorted(bands, key=lambda b: order.index(b) if b in order else 9)] \
+        + [("Guest", enabled and bool(guests(session)))]
 
 
 def set_wifi(session, enabled):

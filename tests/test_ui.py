@@ -195,3 +195,17 @@ def test_window_reopens_maximized_or_not_as_it_was_closed(app, tmp_path, monkeyp
     second.open()
     assert second.isMaximized() == maximized
     second.close()
+
+
+def test_menu_groups_and_order(app, monkeypatch):
+    from freeboxmonitor.app import lang
+    monkeypatch.setattr(lang, "language", "FR")
+    sidebar = MainWindow(Session(), start=False).sidebar
+    menu = [(label.text(), [sidebar._tab_widget.tabText(sidebar._tab_widget.indexOf(box.itemAt(i).widget()._tab)) for i in range(box.count())])
+            for label, box in zip(sidebar._group_labels, sidebar._group_boxes)]
+    assert menu == [("", ["Tableau de bord"]),
+                    ("Surveillance", ["Appareils", "Infos appareil", "Graphes", "Infos Freebox", "Évènements",
+                                      "Téléphone"]),
+                    ("Réseau", ["Carte", "DHCP", "NAT/PAT"]),
+                    ("Équipements", ["Répéteurs"]),
+                    ("", ["Actions"])]

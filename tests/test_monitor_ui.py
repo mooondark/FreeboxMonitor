@@ -138,7 +138,7 @@ def test_internet_tile_shows_both_addresses_in_the_normal_font(window, monkeypat
     monkeypatch.setitem(REPLIES, "connection/", {"state": "up", "ipv4": "1.2.3.4", "ipv6": "2a01::1"})
     window.dashboard_tab.load()
     tile = window.dashboard_tab.tiles["internet"]
-    assert tile.text().splitlines()[1:] == ["1.2.3.4", "2a01::1"]
+    assert tile.text().split("<br>")[1:] == ["1.2.3.4", "2a01::1"]
     assert tile.font().pointSizeF() == window.dashboard_tab.font().pointSizeF()
 
 
@@ -160,3 +160,105 @@ def test_temperatures_and_ports_are_smoothed_on_screen_only(window):
     assert max(graphs.plot.listDataItems()[0].getData()[1]) == 60      # Internet rates stay as measured
     graphs.source.setCurrentIndex(1)
     assert max(graphs.plot.listDataItems()[0].getData()[1]) < 60 and graphs.points[2]["temp_t1"] == 60
+
+
+def test_fibre_tile_gives_both_powers_and_colors_the_signal(window, monkeypatch):
+    from freeboxmonitor.app import lang
+    from freeboxmonitor.app.LmTheme import LmTheme
+    monkeypatch.setattr(lang, "language", "FR")
+    tab = window.dashboard_tab
+    for ok, text, color in ((True, "Signal correct", "ok"), (False, "Signal incorrect", "error")):
+        tab.fibre = {"sfp_has_signal": ok, "sfp_pwr_rx": -1962, "sfp_pwr_tx": 702}
+        tab.show_fibre()
+        assert tab.tiles["fibre"].text() == (f'<div align="center"><span style="color:{LmTheme.color(color).name()}">'
+                                             f'{text}</span></div><table width="100%" cellspacing="0" cellpadding="0">'
+                                             '<tr><td>Rx&nbsp;</td><td align="right">-19.62 dBm</td></tr>'
+                                             '<tr><td>Tx&nbsp;</td><td align="right">7.02 dBm</td></tr></table>')
+
+
+def ap(band, state="active"):
+    return {"config": {"band": band}, "status": {"state": state}}
+
+
+def test_wifi_state_by_band_and_guest_access():
+    from freeboxmonitor.api import box
+
+    def status(enabled, guests):
+        replies = {"wifi/config/": {"enabled": enabled}, "wifi/custom_key/": guests,
+                   "wifi/ap/": [ap("5g"), ap("6g", "disabled"), ap("2d4g"), ap("5g", "disabled")]}
+        return box.wifi_status(type("S", (), {"get": lambda self, path: replies[path]})())
+    assert status(True, [{"id": 1}]) == [("2.4GHz", True), ("5GHz", True), ("6GHz", False), ("Guest", True)]
+    assert status(True, None)[-1] == ("Guest", False)
+    assert not any(on for _, on in status(False, [{"id": 1}]))
+
+
+def test_wifi_tile_holds_two_networks_a_line_with_a_tooltip(window, monkeypatch):
+    from freeboxmonitor.app import lang
+    monkeypatch.setattr(lang, "language", "FR")
+    tab = window.dashboard_tab
+    tab.wifi = [("2.4GHz", True), ("5GHz", True), ("6GHz", True), ("Guest", False)]
+    tab.show_wifi()
+    grid = tab.wifi_grid
+    cells = {grid.getItemPosition(i)[:2]: grid.itemAt(i).widget() for i in range(grid.count())}
+    assert sorted(cells) == [(0, 0), (0, 1), (1, 0), (1, 1)]
+    assert [cells[p].toolTip() for p in sorted(cells)] == ["actif", "actif", "actif", "inactif"]
+    text = [cells[p].text() for p in sorted(cells)]
+    assert "2.4GHz" in text[0] and "Invité" in text[3] and "ctif" not in "".join(text)
+    assert tab.tiles["wifi"].isHidden()
+    icon = [t.split('src="')[1].split('"')[0] for t in text]
+    assert icon[1] == icon[2] and icon[2] != icon[3]
+    tab.wifi = []
+    tab.show_wifi()     # The box did not answer: back to "?"
+    assert grid.count() == 0 and not tab.tiles["wifi"].isHidden()
+
+
+def test_tiles_are_centered_and_the_internet_state_colored(window, monkeypatch):
+    from PyQt6.QtCore import Qt
+
+    from freeboxmonitor.app import lang
+    from freeboxmonitor.app.LmTheme import LmTheme
+    monkeypatch.setattr(lang, "language", "FR")
+    tab = window.dashboard_tab
+    for key in ("internet", "devices", "new", "calls"):
+        assert tab.tiles[key].alignment() & Qt.AlignmentFlag.AlignHCenter, key
+    for state, text, color in (("up", "Connecté", "ok"), ("down", "Coupé", "error")):
+        tab.connection = {"state": state, "ipv4": "1.2.3.4"}
+        tab.show_internet()
+        shown = tab.tiles["internet"].text()
+        assert shown.startswith(f'<span style="color:{LmTheme.color(color).name()}">') and shown.endswith("<br>1.2.3.4")
+        assert lang.lx("Up" if state == "up" else "Down") in shown
+
+
+def test_every_tile_but_wifi_has_an_icon_telling_its_state(window):
+    from PyQt6.QtCore import Qt
+
+    from freeboxmonitor.app.LmTheme import LmTheme
+    tab = window.dashboard_tab
+    assert sorted(tab.icons) == ["calls", "devices", "fibre", "internet", "new"]
+
+    def check(key, color):
+        image = tab.icons[key].pixmap().toImage()       # A label gives back a scaled copy: its color says the state
+        drawn = {image.pixelColor(x, y).name() for x in range(image.width()) for y in range(image.height())
+                 if image.pixelColor(x, y).alpha() == 255}
+        assert drawn == {LmTheme.color(color).name()}, (key, color)
+    check("internet", "muted")      # Nothing read yet
+    tab.connection, tab.fibre = {"state": "up"}, {"sfp_has_signal": False, "sfp_pwr_rx": -1}
+    tab.show_icons()
+    for key, color in (("internet", "ok"), ("fibre", "error"), ("devices", "muted"), ("new", "warn"), ("calls", "error")):
+        check(key, color)
+        group = tab.icons[key].parentWidget()
+        position = group.layout().itemAt(0).layout()
+        index = position.indexOf(tab.icons[key])
+        assert position.itemAt(index).alignment() == Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight
+
+
+def test_new_devices_tile_title(window, monkeypatch):
+    from freeboxmonitor.app import lang
+    assert lang.FR["New devices"] == "Nouveaux appareils"
+    assert window.dashboard_tab.tiles["new"].parentWidget().title() == lang.lx("New devices")
+
+
+def test_dashboard_table_titles_are_centered_and_bold(window):
+    from PyQt6.QtCore import Qt
+    titles = window.dashboard_tab.findChildren(QtWidgets.QLabel, "tableTitle")
+    assert len(titles) == 4 and all(t.alignment() & Qt.AlignmentFlag.AlignHCenter for t in titles)

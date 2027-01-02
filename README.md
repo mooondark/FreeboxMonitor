@@ -11,9 +11,9 @@ l'[API Freebox OS](https://dev.freebox.fr/sdk/os/). Son interface reprend celle 
 | Onglet | Contenu |
 |---|---|
 | Tableau de bord | Internet, fibre, débit de la dernière heure, appareils actifs et nouveaux, appels manqués, firmwares |
-| Liste des appareils, Infos appareil | Débits, adresses, liaison ; nom, type, WakeOnLAN, blocage, oubli |
+| Appareils, Infos appareil | Débits, adresses, liaison ; nom, type, WakeOnLAN, blocage, oubli |
 | Graphes | Débit Internet, températures, ports du switch, de 1 heure à 30 jours (export CSV) |
-| Événements | Connexions, déconnexions et nouveaux appareils, tant que l'application est ouverte |
+| Évènements | Connexions, déconnexions et nouveaux appareils, tant que l'application est ouverte |
 | Infos Freebox | Modèle, firmware, capteurs, ligne, fibre, réseau local |
 | Carte, Répéteurs | Carte graphique des appareils actifs (ports, bandes Wi-Fi, switchs déduits) ; état des répéteurs |
 | Téléphone | Journal des appels, contacts (import et export CSV), sonnerie |

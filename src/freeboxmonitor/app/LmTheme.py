@@ -353,6 +353,10 @@ MODERN_STYLESHEET = """
 
     QGroupBox {{ background: {surface}; border: 1px solid {line}; border-radius: 10px; margin-top: 17px; }}
     QGroupBox::title {{ subcontrol-origin: margin; subcontrol-position: top left; left: 2px; color: {muted}; }}
+    QGroupBox#tile {{ font-weight: bold; }}
+    QGroupBox#tile QLabel {{ font-weight: normal; }}
+    QLabel#tableTitle {{ font-weight: bold; }}
+    QGroupBox#tile::title {{ subcontrol-position: top center; left: 0; }}
 
     QLineEdit, QPlainTextEdit, QTextEdit, QListWidget {{ background: {field}; color: {text}; border: 1px solid {border}; border-radius: 6px; }}
     QLineEdit {{ padding: 3px 5px; }}
