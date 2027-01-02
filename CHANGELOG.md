@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## À paraître
+## 1.04 - 2027-01-02
 
 - Thème clair ou sombre au choix, par les boutons soleil et lune sous « Actions ». Clair par défaut, quel que soit
   le réglage de Windows.
