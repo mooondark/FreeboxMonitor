@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## À paraître
+## 1.05 - 2027-01-02
 
 - Menu réorganisé : Téléphone sous « Surveillance », Carte sous « Réseau », nouveau titre « Équipements » pour les
   répéteurs ; « Liste des appareils » devient « Appareils ».
