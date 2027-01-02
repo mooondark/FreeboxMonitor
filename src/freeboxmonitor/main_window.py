@@ -6,13 +6,14 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 from freeboxmonitor import __version__
 from freeboxmonitor.api import devices as api, monitor
+from freeboxmonitor.app import LmConfig
 from freeboxmonitor.app.LmConfig import LmConf
 from freeboxmonitor.app.LmIcons import LmIcon
 from freeboxmonitor.app.LmSidebar import LmSidebar, LmPageHeader, LmTabWidget
 from freeboxmonitor.app.lang import lx, mx
 from freeboxmonitor.app.tasks import Tasks
 from freeboxmonitor.dlg.network import TableDialog
-from freeboxmonitor.tabs import device_info, device_list
+from freeboxmonitor.tabs import chart, device_info, device_list
 from freeboxmonitor.tabs.actions import ActionsTab
 from freeboxmonitor.tabs.boxinfo import BoxInfoTab
 from freeboxmonitor.tabs.dashboard import DashboardTab
@@ -82,7 +83,8 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
                   (lx("Network"), {self.dhcp_tab.objectName(): "network", self.nat_tab.objectName(): "route",
                                    self.phone_tab.objectName(): "phone"}),
                   ("", {self.actions_tab.objectName(): "zap"})]
-        sidebar = LmSidebar(self.tabs, groups)
+        self.sidebar = LmSidebar(self.tabs, groups)
+        self.sidebar.theme_chosen.connect(self.set_theme)
         central = QtWidgets.QWidget(self, objectName="centralWidget")
         hbox = QtWidgets.QHBoxLayout(central)
         hbox.setContentsMargins(0, 0, 0, 0)
@@ -90,7 +92,7 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         page = QtWidgets.QVBoxLayout()
         page.addWidget(LmPageHeader(self.tabs))
         page.addWidget(self.tabs, 1)
-        hbox.addWidget(sidebar)
+        hbox.addWidget(self.sidebar)
         hbox.addLayout(page, 1)
         self.setCentralWidget(central)
 
@@ -99,6 +101,18 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         self._auto_refresh = start
         if start:
             QtCore.QTimer.singleShot(0, self.connect_box)
+
+    def set_theme(self, dark):
+        LmConf.DarkTheme = dark
+        LmConf.save()
+        LmConfig.apply_theme()
+        self.setWindowIcon(QtGui.QIcon(LmIcon.AppIconPixmap))
+        self.sidebar.refresh()
+        LmConfig.repaint_buttons(self)
+        self.update_device_list()       # Its icons and colors are stored in the cells
+        for plot in (self.dashboard_tab.chart, self.graphs_tab.plot):
+            chart.recolor(plot)
+        self.map_tab.restyle()
 
     def load_tab(self, _):
         load = getattr(self.tabs.currentWidget(), "load", None)

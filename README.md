@@ -21,6 +21,8 @@ l'[API Freebox OS](https://dev.freebox.fr/sdk/os/). Son interface reprend celle 
 | NAT/PAT | Redirections de ports (import et export CSV) |
 | Actions | Wi-Fi (nom, clé, accès invités, planification), DMZ, DynDNS, ping, écran, redémarrage |
 
+Thème clair ou sombre au choix (boutons soleil et lune en bas de la barre latérale).
+
 ## Prérequis
 
 - Python 3.12 ou plus récent.

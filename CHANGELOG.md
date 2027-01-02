@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## À paraître
+
+- Thème clair ou sombre au choix, par les boutons soleil et lune sous « Actions ». Clair par défaut, quel que soit
+  le réglage de Windows.
+
 ## 1.03 - 2027-01-01
 
 - Carte graphique du réseau, reprise de LiveboxMonitor, à la place de la liste : ports, bandes Wi-Fi, répéteurs,

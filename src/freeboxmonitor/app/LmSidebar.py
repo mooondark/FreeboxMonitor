@@ -139,6 +139,8 @@ class SidebarButton(QtWidgets.QPushButton):
 
 # ################################ Sidebar ################################
 class LmSidebar(QtWidgets.QFrame):
+    theme_chosen = QtCore.pyqtSignal(bool)      # True for the dark theme
+
     # Groups is a list of (title, dictionary of SVG icons by tab name), unknown tabs are added to the first group.
     # The last group is displayed at the bottom of the sidebar, below a separator.
     def __init__(self, tab_widget, groups, parent=None):
@@ -205,6 +207,25 @@ class LmSidebar(QtWidgets.QFrame):
         vbox.addWidget(self._group_labels[-1])
         vbox.addLayout(self._group_boxes[-1])
 
+        # Light / dark theme, below the last group
+        self.theme_buttons = []
+        self._theme_box = QtWidgets.QBoxLayout(QtWidgets.QBoxLayout.Direction.LeftToRight)
+        self._theme_box.setSpacing(2)
+        for dark, title in ((False, lx("Light theme")), (True, lx("Dark theme"))):
+            button = QtWidgets.QPushButton(objectName="sidebarButton")
+            button.setProperty("iconOnly", True)      # Centered, there is no text next to the icon
+            button.setCheckable(True)
+            button.setFixedHeight(BUTTON_HEIGHT)
+            button.setIconSize(QtCore.QSize(NAV_ICON_SIZE, NAV_ICON_SIZE))
+            button.setFocusPolicy(QtCore.Qt.FocusPolicy.TabFocus)
+            button.setToolTip(title)
+            button.setAccessibleName(title)
+            button.clicked.connect(lambda _, d=dark: self.theme_chosen.emit(d))
+            self.theme_buttons.append(button)
+            self._theme_box.addWidget(button)
+        vbox.addSpacing(4)
+        vbox.addLayout(self._theme_box)
+
         # Refresh is delayed to be done once for a series of changes
         self._refresh_timer = QtCore.QTimer(self)
         self._refresh_timer.setSingleShot(True)
@@ -248,7 +269,14 @@ class LmSidebar(QtWidgets.QFrame):
     def refresh(self):
         collapsed = self.is_collapsed()
         self.setFixedWidth(SIDEBAR_COLLAPSED_WIDTH if collapsed else SIDEBAR_WIDTH)
+        self._app_icon.setPixmap(LmIcon.AppIconPixmap)
         self._app_icon.setVisible(not collapsed)
+        direction = QtWidgets.QBoxLayout.Direction
+        self._theme_box.setDirection(direction.TopToBottom if collapsed else direction.LeftToRight)
+        for dark, (button, icon) in enumerate(zip(self.theme_buttons, ("sun", "moon"))):
+            current = LmConf.DarkTheme == bool(dark)
+            button.setChecked(current)
+            button.setIcon(QtGui.QIcon(LmTheme.svg_pixmap(icon, "accent" if current else "muted", NAV_ICON_SIZE)))
         self._app_name.setVisible(not collapsed)
         self._collapse_button.setIcon(QtGui.QIcon(
             LmTheme.svg_pixmap("panel-left-open" if collapsed else "panel-left-close", "muted", NAV_ICON_SIZE)))

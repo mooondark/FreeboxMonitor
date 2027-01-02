@@ -106,11 +106,12 @@ class MapTab(QtWidgets.QWidget):
         self.view._drag_ended.connect(self.redraw)
 
         legend = []
+        self.marks = []
         for color, name in ((mv.LINK_ETHERNET, lx("Ethernet")), ("map_wifi2", "2.4 GHz"), ("map_wifi5", "5 GHz"),
                             ("map_wifi6", "6 GHz")):
             mark = QtWidgets.QLabel()
             mark.setFixedSize(16, 3)
-            mark.setStyleSheet(f"background: {mv.LmTheme.Colors[color]};")
+            self.marks.append((mark, color))
             legend += [mark, QtWidgets.QLabel(name)]
         self.view.add_panel(legend, QtCore.Qt.Corner.BottomLeftCorner)
 
@@ -135,6 +136,15 @@ class MapTab(QtWidgets.QWidget):
         box.addLayout(header)
         box.addWidget(self.view, 1)
         self.view.place_panels()
+        self.restyle()
+
+    def restyle(self):
+        """What does not follow the theme by itself: legend marks and cached nodes."""
+        for mark, color in self.marks:
+            mark.setStyleSheet(f"background: {mv.LmTheme.Colors[color]};")
+        for item in self.view.scene().items():
+            item.update()
+        self.view.viewport().update()
 
     def show_devices(self, devices):
         self.devices = devices

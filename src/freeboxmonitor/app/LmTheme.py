@@ -342,6 +342,7 @@ MODERN_STYLESHEET = """
     QPushButton#sidebarButton:hover {{ background: {hover}; }}
     QPushButton#sidebarButton:focus {{ border-color: {accent}; }}
     QPushButton#sidebarButton:checked {{ background: {accent_bg}; color: {accent}; }}
+    QPushButton#sidebarButton[iconOnly="true"] {{ text-align: center; padding: 0; }}
     QFrame#mapPanel {{ background: {surface}; border: 1px solid {line}; border-radius: 10px; }}
     QPushButton#dashboardLink {{ background: transparent; color: {accent}; border: 1px solid transparent; padding: 0 4px; }}
     QPushButton#dashboardLink:hover {{ background: {hover}; }}
@@ -646,14 +647,14 @@ class LmTheme:
 
     ### Set icon and role of all the buttons having a known Qt object name, key is the tooltips one
     @staticmethod
-    def decorate_buttons(qt_object, key):
+    def decorate_buttons(qt_object, key, repaint=False):
         if not LmTheme.Modern:
             return
 
         for button in qt_object.findChildren(QtWidgets.QPushButton):
             name = button.objectName()
             svg_icon = BUTTON_ICONS.get(name)
-            if (svg_icon is None) or not button.icon().isNull():    # Not concerned or already done
+            if (svg_icon is None) or not (repaint or button.icon().isNull()):    # Not concerned or already done
                 continue
 
             if name in ICON_ONLY_BUTTONS:

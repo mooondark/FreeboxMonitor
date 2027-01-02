@@ -23,16 +23,20 @@ def new_chart():
     return chart
 
 
+def recolor(chart):
+    for name in ("left", "bottom"):
+        axis = chart.getAxis(name)
+        axis.setPen(LmTheme.color("muted"))
+        axis.setTextPen(LmTheme.color("muted"))
+
+
 def draw(chart, data, bytes_rate, filled=False):
     chart.clear()
     chart.getPlotItem().legend.clear()
     chart.setAxisItems({"left": BytesAxis("left") if bytes_rate else pg.AxisItem("left")})
     chart.getPlotItem().updateGrid()                # A new axis comes without its grid
     chart.enableAutoRange()                         # Forget an earlier zoom
-    for name in ("left", "bottom"):
-        axis = chart.getAxis(name)
-        axis.setPen(LmTheme.color("muted"))
-        axis.setTextPen(LmTheme.color("muted"))
+    recolor(chart)
     for i, (label, (times, values)) in enumerate(data.items()):
         color = pg.mkColor(COLORS[i % len(COLORS)])
         fill = pg.mkColor(color)

@@ -220,6 +220,8 @@ FR = {
     'temp_t1': 'Température 1',
     "Up": "Connecté",
     'Map': 'Carte',
+    'Light theme': 'Thème clair',
+    'Dark theme': 'Thème sombre',
     'Fit': 'Ajuster',
     'Reset layout': 'Réinitialiser',
     'deduced': 'déduit',

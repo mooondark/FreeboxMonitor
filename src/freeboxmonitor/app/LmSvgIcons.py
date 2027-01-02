@@ -370,6 +370,8 @@ SVG_ICONS = {
         '<path d="M12 6h.01"/>'
         '<circle cx="12" cy="14" r="4"/>'
         '<path d="M12 14h.01"/>',
+    "moon":
+        '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     "sun":
         '<circle cx="12" cy="12" r="4"/>'
         '<path d="M12 2v2"/>'

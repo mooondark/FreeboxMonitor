@@ -4,7 +4,7 @@ import os
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from freeboxmonitor.app.LmTheme import LmTheme, STYLE_MODERN, SCHEME_SYSTEM
+from freeboxmonitor.app.LmTheme import LmTheme, STYLE_MODERN, SCHEME_LIGHT, SCHEME_DARK
 from freeboxmonitor.app.LmIcons import LmIcon
 from freeboxmonitor.app import lang
 
@@ -21,6 +21,7 @@ class LmConf:
     ListLineHeight = 30
     ListHeaderHeight = 25
     SidebarCollapsed = False
+    DarkTheme = False
     MapPositions = {}       # Node id: [parent id, x, y] relative to the parent
 
     @staticmethod
@@ -29,6 +30,7 @@ class LmConf:
             with open(CONFIG_FILE, encoding="utf-8") as f:
                 data = json.load(f)
             LmConf.SidebarCollapsed = bool(data.get("SidebarCollapsed", False))
+            LmConf.DarkTheme = bool(data.get("DarkTheme", False))
             positions = data.get("MapPositions")
             if isinstance(positions, dict):     # The file can be edited by hand
                 LmConf.MapPositions = {i: p for i, p in positions.items() if isinstance(p, list) and len(p) == 3
@@ -40,7 +42,8 @@ class LmConf:
     def save():
         os.makedirs(CONFIG_DIR, exist_ok=True)
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed, "MapPositions": LmConf.MapPositions}, f)
+            json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed, "DarkTheme": LmConf.DarkTheme,
+                       "MapPositions": LmConf.MapPositions}, f)
 
 
 _qt_translator = None
@@ -69,10 +72,15 @@ def set_application_style():
     LIST_HEADER_FONT.setBold(True)
     LIST_LINE_FONT = QtGui.QFont()
     QtWidgets.QApplication.setStyle(QtWidgets.QStyleFactory.create("Fusion"))
-    LmTheme.apply(STYLE_MODERN, SCHEME_SYSTEM)
+    apply_theme()
+    translate_qt()
+
+
+def apply_theme():
+    """Colors, style sheet and icons of the chosen theme. Can be called again while the window is open."""
+    LmTheme.apply(STYLE_MODERN, SCHEME_DARK if LmConf.DarkTheme else SCHEME_LIGHT)
     LmIcon.load()
     LmIcon.AppIconPixmap = LmTheme.svg_pixmap("router", "accent", 64)
-    translate_qt()
 
 
 def header_height():
@@ -80,4 +88,12 @@ def header_height():
 
 
 def set_tooltips(qt_object, key):
+    qt_object.setProperty("iconKey", key)       # To paint the icons again with another theme
     LmTheme.decorate_buttons(qt_object, key)
+
+
+def repaint_buttons(window):
+    for widget in window.findChildren(QtWidgets.QWidget):
+        key = widget.property("iconKey")
+        if key:
+            LmTheme.decorate_buttons(widget, key, repaint=True)
