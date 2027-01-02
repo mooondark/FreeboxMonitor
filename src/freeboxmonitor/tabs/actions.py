@@ -6,7 +6,7 @@ from freeboxmonitor.app import LmConfig
 from freeboxmonitor.app.lang import lx, mx
 from freeboxmonitor.dlg.ddns import PROVIDERS, DdnsDialog
 from freeboxmonitor.dlg.form import Password, Raw
-from freeboxmonitor.dlg.guests import GuestDialog
+from freeboxmonitor.dlg.guests import GuestDialog, QrDialog, params
 from freeboxmonitor.dlg.schedule import ScheduleDialog
 from freeboxmonitor.tabs.settings import SettingsTab
 
@@ -92,9 +92,18 @@ class ActionsTab(SettingsTab):
                 e.done, e.total, e)) from e
 
     def guests_click(self):
-        self.read_then(api.guests, lambda keys: GuestDialog(keys, self.add_guest, self.delete_guest, self).exec())
+        def show(result):
+            keys, network = result
+            GuestDialog(keys, lambda: self.add_guest(network), self.delete_guest,
+                        lambda entry: self.show_qr(network, params(entry).get("description", ""),
+                                                   params(entry).get("key", "")), self).exec()
+        self.read_then(lambda s: (api.guests(s), api.guest_network(s)), show)
 
-    def add_guest(self):
+    def show_qr(self, network, guest, key):
+        ssid, hidden = network
+        QrDialog(ssid, hidden, guest, key, self).exec()
+
+    def add_guest(self, network):
         labels = {lx(label): value for value, label in ACCESS.items()}
 
         def check(v):
@@ -108,10 +117,15 @@ class ActionsTab(SettingsTab):
             ("Devices (0: unlimited)", "0"), ("Access", lx(ACCESS["net_only"]), list(labels))], check)
         if values:
             name, key, hours, devices, access = values
-            self.send(lambda s: api.add_guest(s, name, key, int(hours) * 3600, int(devices), labels[access]))
+            def created(_):
+                self.window_.show_status(mx("Done."))
+                self.show_qr(network, name, key)
+            self.window_.tasks.run(
+                lambda: api.add_guest(self.window_.session, name, key, int(hours) * 3600, int(devices), labels[access]),
+                created, self.window_.show_error, write=True)
 
     def delete_guest(self, entry):
-        name = entry.get("params", entry).get("description", "")
+        name = params(entry).get("description", "")
         if self.confirm("Delete the guest access {}?", name):
             self.send(lambda s: api.delete_guest(s, entry["id"]))
 

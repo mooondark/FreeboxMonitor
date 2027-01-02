@@ -23,7 +23,7 @@ def main():
     LmConfig.set_application_style()
     from freeboxmonitor.main_window import MainWindow
     window = MainWindow(FreeboxSession())
-    window.show()
+    window.open()
     return app.exec()
 
 

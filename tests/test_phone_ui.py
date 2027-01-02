@@ -103,7 +103,7 @@ def test_export_writes_the_contacts(window, tmp_path, monkeypatch):
 
 
 def test_repeater_tab_follows_the_devices(window):
-    window.show_devices([Device(id="a", mac="a", name="tv", active=True, link="Salon · Wi-Fi 5G"),
+    window.show_devices([Device(id="a", mac="a", name="tv", active=True, link="Salon - Wi-Fi 5G"),
                          Device(id="b", mac="b", name="nas", active=True, link="Port 2")])
     window.tabs.setCurrentWidget(window.repeater_tab)
     table = window.repeater_tab.devices

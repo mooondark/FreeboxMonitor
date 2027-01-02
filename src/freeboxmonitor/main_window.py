@@ -241,7 +241,12 @@ class MainWindow(QtWidgets.QMainWindow, device_list.DeviceListTab, device_info.D
         rows = [(d.name, d.mac, d.ipv4, d.domain) for d in self.devices if d.domain]
         TableDialog(self, lx("Devices DNS"), ["Name", "MAC", "IP", "DNS Name"], rows).exec()
 
+    def open(self):
+        """Shows the window as it was when last closed: maximized or not."""
+        self.showMaximized() if LmConf.Maximized else self.show()
+
     def closeEvent(self, event):
+        LmConf.Maximized = self.isMaximized() or self.isFullScreen()
         self._auto_refresh = False
         self._timer.stop()
         self.tasks.stop()

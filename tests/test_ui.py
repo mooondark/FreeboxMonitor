@@ -168,7 +168,7 @@ def test_text_columns_fit_their_longest_value_and_the_manufacturer_is_capped(win
     w.show_devices([short])
     widths = {c: table.columnWidth(c) for c in (Col.MAC, Col.IP, Col.IPv6, Col.Link, Col.Vendor)}
     long = Device(id="b", mac="AA:BB:CC:DD:EE:FF", name="b", ipv4="192.168.100.100",
-                  ipv6_local="fe80::1234:5678:9abc:def0", link="Box · Wi-Fi 2.4G", vendor="x" * 32)
+                  ipv6_local="fe80::1234:5678:9abc:def0", link="Box - Wi-Fi 2.4G", vendor="x" * 32)
     w.show_devices([short, long])
     assert all(table.columnWidth(c) > widths[c] for c in widths)
     capped = table.columnWidth(Col.Vendor)
@@ -178,3 +178,20 @@ def test_text_columns_fit_their_longest_value_and_the_manufacturer_is_capped(win
     cell = table.item(row_of(w, longer), Col.Vendor)
     assert cell.text() == "x" * 90 and cell.toolTip() == "x" * 90
     assert Col.Vendor == Col.Link + 1
+
+
+@pytest.mark.parametrize("maximized", [True, False])
+def test_window_reopens_maximized_or_not_as_it_was_closed(app, tmp_path, monkeypatch, maximized):
+    from freeboxmonitor.app import LmConfig
+    monkeypatch.setattr(LmConfig, "CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(LmConfig, "CONFIG_FILE", str(tmp_path / "c.txt"))
+    monkeypatch.setattr(LmConfig.LmConf, "Maximized", not maximized, raising=False)
+    first = MainWindow(Session(), start=False)
+    first.showMaximized() if maximized else first.show()
+    first.close()
+    LmConfig.LmConf.Maximized = not maximized
+    LmConfig.LmConf.load()
+    second = MainWindow(Session(), start=False)
+    second.open()
+    assert second.isMaximized() == maximized
+    second.close()

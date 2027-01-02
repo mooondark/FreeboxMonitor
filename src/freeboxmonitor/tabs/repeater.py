@@ -1,6 +1,7 @@
 """Repeater tab: their state and the devices behind the selected one."""
 from PyQt6 import QtWidgets
 
+from freeboxmonitor.api.devices import split_link
 from freeboxmonitor.app.lang import lx
 from freeboxmonitor.tabs.common import selected_id
 from freeboxmonitor.tabs.settings import SettingsTab
@@ -47,4 +48,4 @@ class RepeaterTab(SettingsTab):
         chosen = selected_id(self.table)
         name = next((r.get("name") for r in self.repeaters if str(r.get("id", "")) == chosen), None)
         self.fill(self.devices, [[d.id, d.name or d.mac, d.link, d.ipv4, d.mac] for d in self.window_.devices
-                                 if d.active and name and d.link.partition(" · ")[0] == name])
+                                 if d.active and name and split_link(d.link)[0] == name])

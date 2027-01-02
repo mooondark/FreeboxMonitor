@@ -28,7 +28,7 @@ def test_inactive_host_without_ip_or_access_point_has_empty_fields():
 
 def test_wifi_counters_are_seen_from_the_device():
     d = devices.parse_host(WIFI)
-    assert (d.link, d.signal) == ("Box · Wi-Fi 5G", -55)
+    assert (d.link, d.signal) == ("Box - Wi-Fi 5G", -55)
     assert (d.rx, d.tx, d.rx_rate, d.tx_rate) == (20, 10, 2, 1)
 
 

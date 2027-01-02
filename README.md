@@ -19,7 +19,7 @@ l'[API Freebox OS](https://dev.freebox.fr/sdk/os/). Son interface reprend celle 
 | Téléphone | Journal des appels, contacts (import et export CSV), sonnerie |
 | DHCP | Serveur, DNS IPv4 et IPv6, baux statiques |
 | NAT/PAT | Redirections de ports (import et export CSV) |
-| Actions | Wi-Fi (nom, clé, accès invités, planification), DMZ, DynDNS, ping, écran, redémarrage |
+| Actions | Wi-Fi (nom, clé, accès invités avec QR code, planification), DMZ, DynDNS, ping, écran, redémarrage |
 
 Thème clair ou sombre au choix (boutons soleil et lune en bas de la barre latérale).
 

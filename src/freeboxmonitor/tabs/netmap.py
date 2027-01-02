@@ -15,7 +15,7 @@ def build_tree(devices, ports=()):
     """Box, then ports and Wi-Fi bands, then devices. Repeaters carry their own devices."""
     root = mv.MapNode("#BOX#", mv.KIND_BOX, "Freebox", link=mv.LINK_BOX, icon="router")
     shown = [d for d in devices if d.active]
-    used = {d.link.partition(" · ")[0] for d in shown}
+    used = {api.split_link(d.link)[0] for d in shown}
     hosts = {d.repeater: d for d in devices if d.repeater}
     # A repeater with devices behind it is shown even when the box lists it as inactive
     shown += [d for name, d in hosts.items() if name in used and not d.active]
@@ -40,7 +40,7 @@ def build_tree(devices, ports=()):
     # Two passes: the box's groups must come first, Wi-Fi on the left and Ethernet on the right
     interfaces = {}
     for d, node in nodes:
-        where, _, link = d.link.partition(" · ")
+        where, link = api.split_link(d.link)
         if where.startswith("Port "):
             where, link = "Box", where
         parent = access_points.get(where, root)

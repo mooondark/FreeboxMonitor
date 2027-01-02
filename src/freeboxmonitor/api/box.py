@@ -47,6 +47,18 @@ def save_wifi_network(session, bss_ids, ssid, key, hidden):
         raise PartialWrite(len(bss_ids) - len(failures), len(bss_ids), failures[0])
 
 
+def wifi_qr(ssid, key, hidden):
+    """The text which phones read in a Wi-Fi QR code."""
+    ssid, key = ("".join("\\" + c if c in '\\;,:"' else c for c in text) for text in (ssid, key))
+    return f"WIFI:T:WPA;S:{ssid};P:{key};{'H:true;' if hidden else ''};"
+
+
+def guest_network(session):
+    """(name, hidden) of the network the guest keys open: not the main one."""
+    config = session.get("wifi/custom_keys/config/")     # Not documented, read from Freebox OS
+    return config.get("ssid", ""), bool(config.get("hide_ssid"))
+
+
 def schedule(session):
     planning = session.get("wifi/planning/")
     return planning.get("use_planning", False), planning.get("mapping", [])

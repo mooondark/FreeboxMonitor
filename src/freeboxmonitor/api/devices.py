@@ -71,7 +71,7 @@ def parse_host(h, reserved_macs=(), repeaters=None):
         if ap.get("connectivity_type") == "wifi":
             info = ap.get("wifi_information", {})
             d.wifi = True
-            d.link = f"{where} · Wi-Fi {BANDS.get(info.get('band'), '')}".rstrip()
+            d.link = f"{where} - Wi-Fi {BANDS.get(info.get('band'), '')}".rstrip()
             d.signal = info.get("signal")
             # The access point counts from its side: what it sends is what the device receives
             d.rx, d.tx = ap.get("tx_bytes"), ap.get("rx_bytes")
@@ -106,6 +106,12 @@ def list_devices(session):
     devices = [parse_host(h, reserved, repeaters) for h in hosts]
     _add_switch_ports(session, devices)
     return devices
+
+
+def split_link(link):
+    """("Box", "Wi-Fi 5G") from a link text; cut before "Wi-Fi", a repeater name may hold a hyphen."""
+    where, wifi, band = link.partition(" - Wi-Fi")
+    return where, "Wi-Fi" + band if wifi else ""
 
 
 def port_name(port_id):

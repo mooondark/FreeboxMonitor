@@ -22,6 +22,7 @@ class LmConf:
     ListHeaderHeight = 25
     SidebarCollapsed = False
     DarkTheme = False
+    Maximized = False
     MapPositions = {}       # Node id: [parent id, x, y] relative to the parent
 
     @staticmethod
@@ -31,6 +32,7 @@ class LmConf:
                 data = json.load(f)
             LmConf.SidebarCollapsed = bool(data.get("SidebarCollapsed", False))
             LmConf.DarkTheme = bool(data.get("DarkTheme", False))
+            LmConf.Maximized = bool(data.get("Maximized", False))
             positions = data.get("MapPositions")
             if isinstance(positions, dict):     # The file can be edited by hand
                 LmConf.MapPositions = {i: p for i, p in positions.items() if isinstance(p, list) and len(p) == 3
@@ -46,7 +48,7 @@ class LmConf:
             os.makedirs(CONFIG_DIR, exist_ok=True)
             with open(temporary, "w", encoding="utf-8") as f:
                 json.dump({"SidebarCollapsed": LmConf.SidebarCollapsed, "DarkTheme": LmConf.DarkTheme,
-                           "MapPositions": LmConf.MapPositions}, f)
+                           "Maximized": LmConf.Maximized, "MapPositions": LmConf.MapPositions}, f)
             os.replace(temporary, CONFIG_FILE)
         except OSError as e:
             LmTools.error(CONFIG_FILE, e)       # Only cosmetic settings: the application goes on

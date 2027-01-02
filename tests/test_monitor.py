@@ -14,11 +14,11 @@ def test_first_reading_creates_no_event():
 
 def test_connections_disconnections_link_changes_and_new_devices():
     old = {d.id: d for d in (device("a"), device("b", active=False), device("c", link="Port 1"))}
-    new = [device("a", active=False), device("b"), device("c", link="Box · Wi-Fi 5G"), device("d")]
+    new = [device("a", active=False), device("b"), device("c", link="Box - Wi-Fi 5G"), device("d")]
     events = monitor.diff(old, new, NOW)
     assert [(e.device_id, e.kind) for e in events] == [
         ("a", "Disconnected"), ("b", "Connected"), ("c", "Link changed"), ("d", "New device")]
-    assert events[2].detail == "Port 1 → Box · Wi-Fi 5G"
+    assert events[2].detail == "Port 1 → Box - Wi-Fi 5G"
 
 
 def test_new_and_most_active_devices():
