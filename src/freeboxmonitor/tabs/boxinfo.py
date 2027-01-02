@@ -22,7 +22,9 @@ class BoxInfoTab(SettingsTab):
         session = self.window_.session
         return session.get("system/"), monitor.internet(session), session.get("lan/config/")
 
-    def show_data(self, data):
+    @staticmethod
+    def rows(data):
+        """(label, value) of what `read` gave; also shown on the map."""
         system, (connection, fibre), lan = data
         dbm = lambda v: "" if v is None else f"{v / 100:.2f} dBm"
         rows = [
@@ -41,4 +43,7 @@ class BoxInfoTab(SettingsTab):
             ("Optical power sent", dbm(fibre.get("sfp_pwr_tx"))),
             ("Local network name", lan.get("name")), ("Box address", lan.get("ip")), ("Mode", lan.get("mode")),
         ]
-        self.fill(self.table, [[str(label), lx(str(label)), str(value)] for label, value in rows if value])
+        return [(str(label), str(value)) for label, value in rows if value]
+
+    def show_data(self, data):
+        self.fill(self.table, [[label, lx(label), value] for label, value in self.rows(data)])

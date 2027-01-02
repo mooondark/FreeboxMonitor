@@ -1,7 +1,10 @@
 """Map tab: which active device hangs where. The box says nothing of where an inactive one was."""
+import ipaddress
+
 from PyQt6 import QtCore, QtWidgets
 
 from freeboxmonitor.api import devices as api
+from freeboxmonitor.api.session import FreeboxError
 from freeboxmonitor.app import LmConfig, LmTools
 from freeboxmonitor.app.LmConfig import LmConf
 from freeboxmonitor.app.lang import lx
@@ -9,11 +12,21 @@ from freeboxmonitor.tabs import mapview as mv
 from freeboxmonitor.tabs.device_list import TYPE_ICONS, wifi_level
 
 TAB_NAME = "mapTab"
+# Rows of the Freebox information tab repeated in the tooltip of the box
+BOX_TOOLTIP = ("Model", "Firmware", "Uptime", "Internet", "Line type", "IPv4 Address", "IPv6 Address",
+               "Optical power received", "Optical power sent", "Box address", "Mode")
 
 
-def build_tree(devices, ports=()):
+def public_ipv6(d):
+    """First address reachable from outside the home network which the device uses now."""
+    return next((a for a, active, reachable in d.ipv6_list
+                 if active and reachable and ipaddress.ip_address(a).is_global), "")
+
+
+def build_tree(devices, ports=(), info=()):
     """Box, then ports and Wi-Fi bands, then devices. Repeaters carry their own devices."""
     root = mv.MapNode("#BOX#", mv.KIND_BOX, "Freebox", link=mv.LINK_BOX, icon="router")
+    root._tooltip = "\n".join(f"{lx(label)} : {value}" for label, value in info if label in BOX_TOOLTIP) or root._name
     shown = [d for d in devices if d.active]
     used = {api.split_link(d.link)[0] for d in shown}
     hosts = {d.repeater: d for d in devices if d.repeater}
@@ -26,7 +39,8 @@ def build_tree(devices, ports=()):
     for d in shown:
         node = mv.MapNode(d.id, mv.KIND_DEVICE, d.name or d.mac, d.ipv4, icon=TYPE_ICONS.get(d.type, "Unknown"))
         node._device_key = d.id
-        node._tooltip = "\n".join(t for t in (node._name, d.vendor, d.mac, d.ipv4) if t)
+        ipv6 = [f"{lx(label)} : {a}" for label, a in (("Local IPv6", d.ipv6_local), ("Public IPv6", public_ipv6(d))) if a]
+        node._tooltip = "\n".join(t for t in (node._name, d.vendor, d.mac, d.ipv4, *ipv6) if t)
         if d.signal is not None:
             node._rating = wifi_level(d.signal)
         if d.repeater and (d.active or d.repeater in used):
@@ -112,6 +126,7 @@ class MapTab(QtWidgets.QWidget):
         self.window_ = window
         self.devices = []
         self.ports = []
+        self.info = []
         self._loading = False
 
         self.view = mv.MapView(self)
@@ -172,24 +187,33 @@ class MapTab(QtWidgets.QWidget):
             self.load()
 
     def load(self):
-        """Port states and counters, only needed by the tooltips: read while the map is shown."""
+        """Box information and port counters, only needed by the tooltips: read while the map is shown."""
         if self._loading:
             return
         self._loading = True
-        self.window_.tasks.run(lambda: api.ports(self.window_.session), self.show_ports, self.ports_failed)
+        self.window_.tasks.run(self.read_details, self.show_details, self.details_failed)
 
-    def show_ports(self, ports):
+    def read_details(self):
+        tab = self.window_.boxinfo_tab
+        try:
+            info = tab.rows(tab.read())
+        except FreeboxError as e:
+            LmTools.error(e)
+            info = []       # The ports are still worth showing
+        return api.ports(self.window_.session), info
+
+    def show_details(self, details):
         self._loading = False
-        self.ports = ports
+        self.ports, self.info = details
         self.redraw()
 
-    def ports_failed(self, _):
+    def details_failed(self, _):
         self._loading = False       # Already logged: the map stays, without these details
 
     def redraw(self):
         if self.view.is_dragging():
             return      # Called again at the end of the drag
-        root = build_tree(self.devices, self.ports)
+        root = build_tree(self.devices, self.ports, self.info)
         self.view.set_tree(root)
         kinds = [n._kind for n in root.walk()]
         self.counts.setText(lx("Active devices: {}   Wifi repeaters: {}   Switches: {}").format(

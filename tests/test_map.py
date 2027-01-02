@@ -137,3 +137,36 @@ def test_a_repeater_name_with_a_hyphen_stays_whole():
     host = dev("r", "Port 1", repeater="Salon - haut")
     root = netmap.build_tree([host, dev("tab", "Salon - haut - Wi-Fi 5G"), dev("pc", "Salon - haut")])
     assert {"Salon - haut", "5 GHz", "tab", "pc"} <= {n._name for n in root.walk()}
+
+
+class InfoBox(PortBox):
+    def get(self, path):
+        replies = {"system/": {"model_info": {"pretty_name": "Freebox Ultra"}, "firmware_version": "4.9",
+                               "serial": "123", "uptime": "2 jours"},
+                   "connection/": {"state": "up", "media": "ftth", "ipv4": "1.2.3.4", "ipv6": "2a01::1"},
+                   "connection/ftth/": {"sfp_pwr_rx": -1850, "sfp_pwr_tx": 210},
+                   "lan/config/": {"ip": "192.168.1.254", "mode": "router", "name": "Freebox"}}
+        return replies[path] if path in replies else super().get(path)
+
+
+def test_box_tooltip_repeats_the_freebox_information(app):    # noqa: F811
+    from freeboxmonitor.main_window import MainWindow
+    window = MainWindow(InfoBox(), start=False)
+    window.tasks.run = lambda work, done, failed, write=False: done(work())
+    window.map_tab.show_devices([dev("tv", "Port 1")])
+    window.map_tab.load()
+    assert window.map_tab.view._items["#BOX#"].toolTip().split("\n") == [
+        "Modèle : Freebox Ultra", "Firmware : 4.9", "Allumée depuis : 2 jours", "Internet : up",
+        "Type de ligne : ftth", "Adresse IPv4 : 1.2.3.4", "Adresse IPv6 : 2a01::1",
+        "Puissance optique reçue : -18.50 dBm", "Puissance optique émise : 2.10 dBm",
+        "Adresse de la box : 192.168.1.254", "Mode : router"]
+    window.close()
+
+
+def test_device_tooltip_gives_its_local_and_first_reachable_public_ipv6():
+    host = dev("tv", "Port 1", ipv4="192.168.1.9", ipv6_local="fe80::1",
+               ipv6_list=[("fe80::1", True, True), ("fd00::2", True, True), ("2a01::dead", False, True),
+                          ("2a01::5", True, False), ("2a01::7", True, True), ("2a01::8", True, True)])
+    tooltip = {n._name: n for n in netmap.build_tree([host, dev("pc", "Port 1")]).walk()}
+    assert tooltip["tv"]._tooltip.split("\n")[-2:] == ["IPv6 locale : fe80::1", "IPv6 publique : 2a01::7"]
+    assert "IPv6" not in tooltip["pc"]._tooltip

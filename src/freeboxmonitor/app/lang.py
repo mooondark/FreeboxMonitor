@@ -224,6 +224,7 @@ FR = {
     'temp_t1': 'Température 1',
     "Up": "Connecté",
     'Map': 'Carte',
+    'Public IPv6': 'IPv6 publique',
     'Bytes received': 'Octets reçus',
     'Bytes sent': 'Octets émis',
     'Link active': 'actif',

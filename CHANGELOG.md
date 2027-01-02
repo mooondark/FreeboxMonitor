@@ -12,6 +12,8 @@
 - Carte : infobulles des ports (vitesse, octets reçus et émis) et du nœud Ethernet (ports actifs ou non).
 - Accès invités : QR code à scanner, affiché à la création ou depuis la liste, enregistrable en PNG.
 - La fenêtre se rouvre agrandie ou non, comme à sa dernière fermeture.
+- Carte : infobulle sur la Freebox (modèle, firmware, durée d'allumage, connexion, adresses, fibre).
+- Carte : les adresses IPv6 locale et publique dans l'infobulle des appareils.
 
 ## 1.03 - 2027-01-01
 
